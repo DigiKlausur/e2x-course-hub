@@ -20,17 +20,32 @@ export const workspaceSetupText = {
   customDescription: "Not based on a standard setup.",
   needsAttention:
     "Students and graders can't start their servers until another setup is chosen.",
+  chooseAnother: "Choose another setup",
+  dialogDescription:
+    "What students and graders get when they start their server: software and computing power.",
+  saveError: "Could not save the workspace setup",
 };
+
+function countDifferences(count: number): string {
+  return count === 1 ? "1 difference" : `${count} differences`;
+}
+
+/** The hint on the preset card of a semester that uses an older version of it. */
+export function describeOlderVersionCard(differenceCount: number): string {
+  return (
+    `This semester uses an older version (${countDifferences(differenceCount)}). ` +
+    "Pick it to use the current version."
+  );
+}
 
 /** The note for a semester whose preset has changed since it was picked. */
 export function describeOlderVersion(
   presetName: string,
   differenceCount: number,
 ): string {
-  const differences =
-    differenceCount === 1 ? "1 difference" : `${differenceCount} differences`;
   return (
     `The “${presetName}” setup has changed since this semester picked it ` +
-    `(${differences}). Nothing changes for this semester unless you change it.`
+    `(${countDifferences(differenceCount)}). Nothing changes for this semester ` +
+    "unless you change it."
   );
 }

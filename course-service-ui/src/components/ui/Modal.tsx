@@ -14,6 +14,8 @@ interface ModalProps {
    * when its content does, e.g. when switching tabs.
    */
   fixedHeight?: boolean;
+  /** Wider than usual, e.g. for a grid of cards. */
+  wide?: boolean;
 }
 
 export function Modal({
@@ -24,6 +26,7 @@ export function Modal({
   children,
   footer,
   fixedHeight = false,
+  wide = false,
 }: ModalProps) {
   useBodyScrollLock(open);
 
@@ -31,7 +34,9 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 overflow-hidden">
+      <div
+        className={`bg-white rounded-2xl shadow-xl w-full ${wide ? "max-w-2xl" : "max-w-lg"} mx-4 overflow-hidden`}
+      >
         <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">{title}</h2>

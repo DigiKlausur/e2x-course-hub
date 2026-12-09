@@ -59,6 +59,8 @@ export type EnvironmentUpdate = Omit<
 export type WorkspacePreset = Schemas["WorkspacePreset"];
 export type WorkspaceSetupStatus = Schemas["WorkspaceSetupStatus"];
 export type PresetDifference = Schemas["PresetDifference"];
+/** Keyed by preset name, in display order. */
+export type WorkspacePresetsResponse = Schemas["WorkspacePresetsResponse"];
 
 // ── Courses ──────────────────────────────────────────────────────────
 // The response variant: the UI only reads metadata, and only responses carry

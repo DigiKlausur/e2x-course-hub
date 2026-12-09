@@ -6,6 +6,7 @@ import { SelectionBox } from "@components/ui/SelectionBox";
 import { StudentAccessPeriodDialog } from "@components/dialogs/StudentAccessPeriodDialog";
 import { StudentJoinLinkCard } from "@components/term/StudentJoinLinkCard";
 import { WorkspaceSetupCard } from "@components/term/WorkspaceSetupCard";
+import { WorkspaceSetupDialog } from "@components/dialogs/WorkspaceSetupDialog";
 import { AddMembersDialog } from "@components/membership/AddMembersDialog";
 import { TabbedMemberDataTableWithCurrentUser } from "@components/membership/TabbedMemberDataTableWithCurrentUser";
 import { useTerm } from "@hooks/course";
@@ -38,6 +39,7 @@ interface Props {
 export function TermOverviewTab({ courseId, termId }: Props) {
   const [addDialogFor, setAddDialogFor] = useState<DialogTarget | null>(null);
   const [accessPeriodDialogOpen, setAccessPeriodDialogOpen] = useState(false);
+  const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
 
   // The term reports which membership lists this user may see and change.
   // Fetching a list without the matching permission answers 403, so the view
@@ -259,6 +261,17 @@ export function TermOverviewTab({ courseId, termId }: Props) {
           <WorkspaceSetupCard
             environment={term.environment}
             imageCatalog={imageCatalog?.catalog}
+            canChange={term.actions.environment.select}
+            onChange={() => setWorkspaceDialogOpen(true)}
+          />
+        )}
+
+        {term && workspaceDialogOpen && (
+          <WorkspaceSetupDialog
+            courseId={courseId}
+            termId={termId}
+            environment={term.environment}
+            onClose={() => setWorkspaceDialogOpen(false)}
           />
         )}
       </div>
