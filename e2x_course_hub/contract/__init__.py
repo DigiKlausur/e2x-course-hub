@@ -15,7 +15,14 @@ from ..schema.catalog import (
     UnknownSpawnRoleError,
     WorkspacePreset,
 )
-from ..schema.selection import CourseReference, ImageSelection, SpawnOffering, SpawnSelection
+from ..schema.selection import (
+    CourseReference,
+    ImageSelection,
+    PartialImageSelection,
+    SpawnOffering,
+    SpawnRoleSelection,
+    SpawnSelection,
+)
 from ..schema.types import SpawnRole, UserLike
 from .providers import InfrastructureCatalogProvider, SpawnOfferingProvider
 
@@ -28,12 +35,14 @@ __all__ = [
     "ImageTagInfo",
     "InfrastructureCatalogOptions",
     "InfrastructureCatalogProvider",
+    "PartialImageSelection",
     "ResourceCategory",
     "ResourceOption",
     "SpawnOffering",
     "SpawnOfferingProvider",
     "SpawnRole",
     "SpawnRoleOptions",
+    "SpawnRoleSelection",
     "SpawnSelection",
     "UnavailableSelection",
     "UnknownImageFamilyError",
