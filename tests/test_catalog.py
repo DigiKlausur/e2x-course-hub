@@ -27,13 +27,12 @@ def test_find_unavailable_reports_a_missing_tag():
     ]
 
 
-def test_find_unavailable_reports_missing_tiers_and_profiles_with_their_role():
+def test_find_unavailable_reports_a_missing_tier_with_its_role():
     selections = {
         **SELECTIONS,
-        SpawnRole.STUDENT: SpawnRoleSelection(resource_tier_name="large", profile_name="gpu"),
+        SpawnRole.STUDENT: SpawnRoleSelection(resource_tier_name="large"),
     }
 
     assert CATALOG.find_unavailable(PartialImageSelection(family="python"), selections) == [
         UnavailableSelection(kind="resource_tier", name="large", spawn_role=SpawnRole.STUDENT),
-        UnavailableSelection(kind="profile", name="gpu", spawn_role=SpawnRole.STUDENT),
     ]

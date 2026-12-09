@@ -6,7 +6,6 @@ from ..contract.providers import InfrastructureCatalogProvider
 from ..schema.catalog import (
     ImageFamilyOptions,
     InfrastructureCatalogOptions,
-    ProfileOptions,
     ResourceTierOptions,
 )
 from ..schema.types import SpawnRole
@@ -32,12 +31,5 @@ class InfrastructureAPI(BaseAPI):
             spawn_role: self.infrastructure_options.spawn_role_options[
                 spawn_role
             ].resource_tier_options
-            for spawn_role in SpawnRole
-        }
-
-    @require_permission(InfrastructurePermission.LMS_VIEW_PROFILE_CATALOG)
-    def list_profiles(self, user: UserLike) -> dict[SpawnRole, ProfileOptions]:
-        return {
-            spawn_role: self.infrastructure_options.spawn_role_options[spawn_role].profile_options
             for spawn_role in SpawnRole
         }

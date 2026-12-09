@@ -27,13 +27,12 @@ class TermAssembler:
         Args:
             term_config (TermConfig): The configuration of the term, including selected environment.
         Returns:
-            EnvironmentSelection: The assembled environment selection containing image, resources,
-                and profiles.
+            EnvironmentSelection: The assembled environment selection containing image and
+                resources.
         """
         return Environment(
             image=term_config.image.model_dump(),
             resources=term_config.get_resource_selections(),
-            profiles=term_config.get_profile_selections(),
             unavailable=self._unavailable(term_config),
         )
 

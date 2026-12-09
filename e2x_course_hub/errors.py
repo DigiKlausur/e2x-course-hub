@@ -220,24 +220,3 @@ class ResourceTierNotFoundError(APIError):
             "in the infrastructure catalog."
         )
         super().__init__(detail=detail, tier_name=tier_name, spawn_role=spawn_role)
-
-
-class ProfileNotFoundError(APIError):
-    """
-    Error raised when a specified profile is not found in the profile catalog.
-    """
-
-    status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:profile-not-found"
-    title: str = "Profile Not Found"
-
-    def __init__(self, profile_name: str, spawn_role: str):
-        """
-        :param profile_name: The name of the profile that was not found.
-        :param spawn_role: The role for which the profile was not found.
-        """
-        detail = (
-            f"Profile '{profile_name}' for role '{spawn_role}' was not found "
-            "in the profile catalog."
-        )
-        super().__init__(detail=detail, profile_name=profile_name, spawn_role=spawn_role)

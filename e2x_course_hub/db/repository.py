@@ -63,7 +63,6 @@ class CourseRepository:
         spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = {
             spawn_role_row.spawn_role: SpawnRoleSelection(
                 resource_tier_name=spawn_role_row.resource,
-                profile_name=spawn_role_row.profile,
             )
             for spawn_role_row in row.spawn_configs
         }
@@ -86,7 +85,6 @@ class CourseRepository:
         spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = {
             spawn_role_row.spawn_role: SpawnRoleSelection(
                 resource_tier_name=spawn_role_row.resource,
-                profile_name=spawn_role_row.profile,
             )
             for spawn_role_row in row.spawn_configs
         }
@@ -114,7 +112,6 @@ class CourseRepository:
             CourseSpawnConfigRow(
                 spawn_role=spawn_role,
                 resource=config.spawn_role_selections[spawn_role].resource_tier_name,
-                profile=config.spawn_role_selections[spawn_role].profile_name,
             )
             for spawn_role in roles
         ]
@@ -129,7 +126,6 @@ class CourseRepository:
             TermSpawnConfigRow(
                 spawn_role=spawn_role,
                 resource=config.spawn_role_selections[spawn_role].resource_tier_name,
-                profile=config.spawn_role_selections[spawn_role].profile_name,
             )
             for spawn_role in roles
         ]
@@ -225,7 +221,6 @@ class CourseRepository:
             course_id=course_id,
             spawn_role=spawn_role,
             resource=sel.resource_tier_name,
-            profile=sel.profile_name,
         )
 
     def _sync_spawn_configs(
@@ -249,7 +244,6 @@ class CourseRepository:
         for spawn_role, sel in config.spawn_role_selections.items():
             if spawn_role in existing:
                 existing[spawn_role].resource = sel.resource_tier_name
-                existing[spawn_role].profile = sel.profile_name
             else:
                 row.spawn_configs.append(
                     self._build_single_spawn_config(course_id, spawn_role, sel)

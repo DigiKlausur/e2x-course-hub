@@ -5,11 +5,7 @@ import pytest
 from conftest import StubCatalogProvider, make_course
 
 from e2x_course_hub.api.course_api import CourseAPI
-from e2x_course_hub.errors import (
-    ImageFamilyNotFoundError,
-    ProfileNotFoundError,
-    ResourceTierNotFoundError,
-)
+from e2x_course_hub.errors import ImageFamilyNotFoundError, ResourceTierNotFoundError
 from e2x_course_hub.schema.course import StudentAccessPeriod
 from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
@@ -46,28 +42,13 @@ def _make_course_with_student_selection(selection: SpawnRoleSelection):
 
 def test_add_term_with_a_resource_tier_missing_from_the_catalog_fails(repository):
     repository.create_course(
-        _make_course_with_student_selection(
-            SpawnRoleSelection(resource_tier_name="retired", profile_name="default")
-        )
+        _make_course_with_student_selection(SpawnRoleSelection(resource_tier_name="retired"))
     )
 
     with pytest.raises(ResourceTierNotFoundError) as error:
         _course_api(repository).add_term(OWNER, "c1", "t1")
 
     assert error.value.extra == {"tier_name": "retired", "spawn_role": SpawnRole.STUDENT}
-
-
-def test_add_term_with_a_profile_missing_from_the_catalog_fails(repository):
-    repository.create_course(
-        _make_course_with_student_selection(
-            SpawnRoleSelection(resource_tier_name="small", profile_name="retired")
-        )
-    )
-
-    with pytest.raises(ProfileNotFoundError) as error:
-        _course_api(repository).add_term(OWNER, "c1", "t1")
-
-    assert error.value.extra == {"profile_name": "retired", "spawn_role": SpawnRole.STUDENT}
 
 
 def test_add_term_without_access_period_is_unrestricted(repository):

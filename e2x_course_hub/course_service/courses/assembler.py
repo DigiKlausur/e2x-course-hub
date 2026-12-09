@@ -41,7 +41,6 @@ class CourseAssembler:
         return Environment(
             image=image,
             resources=course_config.get_resource_selections(),
-            profiles=course_config.get_profile_selections(),
             unavailable=self.catalog.find_unavailable(image, course_config.spawn_role_selections),
         )
 

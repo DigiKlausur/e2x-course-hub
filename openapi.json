@@ -945,27 +945,6 @@
         }
       }
     },
-    "/v1/catalogs/profile-catalog": {
-      "get": {
-        "tags": [
-          "Infrastructure"
-        ],
-        "summary": "List Profiles",
-        "operationId": "list_profiles_v1_catalogs_profile_catalog_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileCatalogResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/lms/admins": {
       "get": {
         "tags": [
@@ -2063,17 +2042,6 @@
             "title": "Resources",
             "default": {}
           },
-          "profiles": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Profiles",
-            "default": {}
-          },
           "unavailable": {
             "items": {
               "$ref": "#/components/schemas/UnavailableSelection"
@@ -2118,23 +2086,6 @@
               }
             ],
             "title": "Resources"
-          },
-          "profiles": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "propertyNames": {
-                  "$ref": "#/components/schemas/SpawnRole"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profiles"
           }
         },
         "type": "object",
@@ -2304,16 +2255,12 @@
           },
           "resources": {
             "$ref": "#/components/schemas/CatalogActions"
-          },
-          "profiles": {
-            "$ref": "#/components/schemas/CatalogActions"
           }
         },
         "type": "object",
         "required": [
           "images",
-          "resources",
-          "profiles"
+          "resources"
         ],
         "title": "LmsCatalogsActions"
       },
@@ -2435,80 +2382,6 @@
         ],
         "title": "PartialImageSelection",
         "description": "A partial selection of an image family and an optional tag."
-      },
-      "ProfileCatalogResponse": {
-        "properties": {
-          "actions": {
-            "$ref": "#/components/schemas/CatalogActions"
-          },
-          "catalog": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ProfileOptions"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Catalog"
-          }
-        },
-        "type": "object",
-        "required": [
-          "actions",
-          "catalog"
-        ],
-        "title": "ProfileCatalogResponse"
-      },
-      "ProfileOption": {
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Display Name"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "display_name"
-        ],
-        "title": "ProfileOption",
-        "description": "A profile option for a specific spawn role."
-      },
-      "ProfileOptions": {
-        "properties": {
-          "default_profile": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Default Profile"
-          },
-          "profiles": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ProfileOption"
-            },
-            "type": "object",
-            "title": "Profiles"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "default_profile",
-          "profiles"
-        ],
-        "title": "ProfileOptions",
-        "description": "A collection of profile options for a specific spawn role."
       },
       "ResourceTierOption": {
         "properties": {
@@ -2656,17 +2529,12 @@
           "resource_tier_name": {
             "type": "string",
             "title": "Resource Tier Name"
-          },
-          "profile_name": {
-            "type": "string",
-            "title": "Profile Name"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "resource_tier_name",
-          "profile_name"
+          "resource_tier_name"
         ],
         "title": "SpawnRoleSelection",
         "description": "A selection of spawn options for a specific spawn role"
@@ -3090,8 +2958,7 @@
             "enum": [
               "image_family",
               "image_tag",
-              "resource_tier",
-              "profile"
+              "resource_tier"
             ],
             "title": "Kind"
           },
@@ -3108,7 +2975,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set for resource tiers and profiles."
+            "description": "Set for resource tiers."
           }
         },
         "type": "object",
@@ -3117,7 +2984,7 @@
           "name"
         ],
         "title": "UnavailableSelection",
-        "description": "A selected image family, image tag, resource tier or profile that is not in the catalog."
+        "description": "A selected image family, image tag or resource tier that is not in the catalog."
       },
       "UserResponse": {
         "properties": {

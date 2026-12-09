@@ -70,11 +70,6 @@ def lms_actions(can: Can) -> LmsActions:
                 view=InfrastructurePermission.LMS_VIEW_RESOURCE_CATALOG,
                 manage=InfrastructurePermission.LMS_MANAGE_RESOURCE_CATALOG,
             ),
-            profiles=catalog(
-                can,
-                view=InfrastructurePermission.LMS_VIEW_PROFILE_CATALOG,
-                manage=InfrastructurePermission.LMS_MANAGE_PROFILE_CATALOG,
-            ),
         ),
     )
 
@@ -91,7 +86,6 @@ def course_actions(can: Can) -> CourseActions:
             select=can(
                 CoursePermission.COURSE_SELECT_IMAGE,
                 CoursePermission.COURSE_SELECT_RESOURCES,
-                CoursePermission.COURSE_SELECT_PROFILES,
             ),
         ),
         terms=CourseTermsActions(add=can(CoursePermission.TERM_ADD)),
@@ -114,7 +108,6 @@ def term_actions(can: Can) -> TermActions:
             select=can(
                 CoursePermission.TERM_SELECT_IMAGE,
                 CoursePermission.TERM_SELECT_RESOURCES,
-                CoursePermission.TERM_SELECT_PROFILES,
             ),
         ),
         accessPeriod=TermAccessPeriodActions(

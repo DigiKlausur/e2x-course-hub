@@ -12,14 +12,12 @@ class CoursePermission(PermissionEnum):
     COURSE_VIEW_METADATA = ("course.view_metadata", Scope.COURSE)
     COURSE_SELECT_IMAGE = ("course.select_image", Scope.COURSE)
     COURSE_SELECT_RESOURCES = ("course.select_resources", Scope.COURSE)
-    COURSE_SELECT_PROFILES = ("course.select_profiles", Scope.COURSE)
 
     TERM_ADD = ("term.add", Scope.COURSE)
     TERM_REMOVE = ("term.remove", Scope.TERM)
     TERM_VIEW = ("term.view", Scope.TERM)
     TERM_SELECT_IMAGE = ("term.select_image", Scope.TERM)
     TERM_SELECT_RESOURCES = ("term.select_resources", Scope.TERM)
-    TERM_SELECT_PROFILES = ("term.select_profiles", Scope.TERM)
     TERM_EDIT_ACCESS_PERIOD = ("term.edit_access_period", Scope.TERM)
     TERM_MANAGE_STUDENT_JOIN_LINK = ("term.manage_student_join_link", Scope.TERM)
 
@@ -36,13 +34,11 @@ class CoursePermissionSets:
             CoursePermission.COURSE_VIEW_METADATA,
             CoursePermission.COURSE_SELECT_IMAGE,
             CoursePermission.COURSE_SELECT_RESOURCES,
-            CoursePermission.COURSE_SELECT_PROFILES,
             CoursePermission.TERM_ADD,
             CoursePermission.TERM_REMOVE,
             CoursePermission.TERM_VIEW,
             CoursePermission.TERM_SELECT_IMAGE,
             CoursePermission.TERM_SELECT_RESOURCES,
-            CoursePermission.TERM_SELECT_PROFILES,
             CoursePermission.TERM_EDIT_ACCESS_PERIOD,
             CoursePermission.TERM_MANAGE_STUDENT_JOIN_LINK,
         ]
@@ -63,7 +59,6 @@ class CoursePermissionSets:
             CoursePermission.COURSE_VIEW_METADATA,
             CoursePermission.COURSE_SELECT_IMAGE,
             CoursePermission.COURSE_SELECT_RESOURCES,
-            CoursePermission.COURSE_SELECT_PROFILES,
         ]
     )
 
@@ -74,7 +69,6 @@ class CoursePermissionSets:
             CoursePermission.TERM_VIEW,
             CoursePermission.TERM_SELECT_IMAGE,
             CoursePermission.TERM_SELECT_RESOURCES,
-            CoursePermission.TERM_SELECT_PROFILES,
             CoursePermission.TERM_EDIT_ACCESS_PERIOD,
             CoursePermission.TERM_MANAGE_STUDENT_JOIN_LINK,
         ]

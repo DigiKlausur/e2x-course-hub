@@ -20,8 +20,7 @@ class PartialImageSelection(BaseModel):
 
 
 class SpawnSelection(BaseModel):
-    """A selection of spawn options, including spawn role, image selection, resource tier,
-    and profile name."""
+    """A selection of spawn options, including spawn role, image selection and resource tier."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     spawn_role: SpawnRole
@@ -30,7 +29,6 @@ class SpawnSelection(BaseModel):
     course_readonly: bool = False
     image: ImageSelection
     resource_tier_name: str
-    profile_name: str
 
     def with_fallback(self, fallback: "SpawnSelection") -> "SpawnSelection":
         """
@@ -45,7 +43,6 @@ class SpawnSelection(BaseModel):
             course_readonly=self.course_readonly,
             image=self.image or fallback.image,
             resource_tier_name=self.resource_tier_name or fallback.resource_tier_name,
-            profile_name=self.profile_name or fallback.profile_name,
         )
 
 
@@ -54,7 +51,6 @@ class SpawnRoleSelection(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     resource_tier_name: str
-    profile_name: str
 
 
 class CourseReference(BaseModel):

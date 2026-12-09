@@ -18,9 +18,6 @@ class SpawnRoleConfigMixin(BaseModel):
     def get_resource_selections(self) -> dict[SpawnRole, str]:
         return {role: sel.resource_tier_name for role, sel in self.spawn_role_selections.items()}
 
-    def get_profile_selections(self) -> dict[SpawnRole, str]:
-        return {role: sel.profile_name for role, sel in self.spawn_role_selections.items()}
-
 
 class StudentAccessPeriod(BaseModel):
     """The period in which students may spawn a term. Staff are not restricted."""
@@ -96,7 +93,6 @@ class TermConfig(SpawnRoleConfigMixin, StudentAccessPeriod):
             spawn_role=spawn_role,
             image=self.image,
             resource_tier_name=selection.resource_tier_name,
-            profile_name=selection.profile_name,
         )
 
 

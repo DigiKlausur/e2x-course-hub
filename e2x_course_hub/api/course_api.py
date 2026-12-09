@@ -14,7 +14,6 @@ from ..errors import (
     CourseExistsError,
     CourseNotFoundError,
     ImageFamilyNotFoundError,
-    ProfileNotFoundError,
     ResourceTierNotFoundError,
     StudentJoinLinkInvalidError,
     TermExistsError,
@@ -71,7 +70,6 @@ class CourseAPI(BaseAPI):
         Raises:
             ImageFamilyNotFoundError: If the image family does not exist in the catalog
             ResourceTierNotFoundError: If a resource tier does not exist in the catalog
-            ProfileNotFoundError: If a profile does not exist in the catalog
         """
         unavailable = self.infrastructure_options.find_unavailable(
             PartialImageSelection(family=course.image_family), course.spawn_role_selections
@@ -84,8 +82,6 @@ class CourseAPI(BaseAPI):
                 raise ImageFamilyNotFoundError(first.name)
             case "resource_tier":
                 raise ResourceTierNotFoundError(first.name, str(first.spawn_role))
-            case "profile":
-                raise ProfileNotFoundError(first.name, str(first.spawn_role))
 
     def _get_course(self, course_id: str, session: Optional[Session] = None) -> CourseConfig:
         """Get a course by ID, raises CourseNotFoundError if not found."""
@@ -252,7 +248,7 @@ class CourseAPI(BaseAPI):
         access_period: Optional[StudentAccessPeriod] = None,
         session: Optional[Session] = None,
     ) -> TermConfig:
-        """Add a new term with the course's image family, resources and profiles.
+        """Add a new term with the course's image family and resources.
 
         The term gets the image family's current default tag, so new terms never
         start with an outdated tag.
@@ -266,7 +262,6 @@ class CourseAPI(BaseAPI):
             TermExistsError: If a term with the same ID already exists
             ImageFamilyNotFoundError: If the course's image family is not in the catalog
             ResourceTierNotFoundError: If a course's resource tier is not in the catalog
-            ProfileNotFoundError: If a course's profile is not in the catalog
         Returns:
             The TermConfig object for the newly added term
         """
@@ -369,63 +364,7 @@ class CourseAPI(BaseAPI):
             self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
 
             course.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name, profile_name=current_selection.profile_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.COURSE_SELECT_PROFILES)
-    def set_course_profiles(
-        self,
-        user: UserLike,
-        course_id: str,
-        profiles_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default profile selection for the specified course.
-
-        Args:
-            user: The user setting the course profiles
-            course_id: The course ID
-            profiles_selection: The profile selection object containing the new profile selection
-                information
-        """
-        course = self._get_course(course_id, session=session)
-        for spawn_role, profile_name in profiles_selection.items():
-            current_selection = course.spawn_role_selections[spawn_role]
-            if current_selection.profile_name == profile_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_profile_exists(spawn_role, profile_name)
-            course.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=current_selection.resource_tier_name, profile_name=profile_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.TERM_SELECT_PROFILES)
-    def set_term_profiles(
-        self,
-        user: UserLike,
-        course_id: str,
-        term_id: str,
-        profiles_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default profile selection for the specified term.
-
-        Args:
-            user: The user setting the term profiles
-            course_id: The course ID
-            term_id: The term ID
-            profiles_selection: The profile selection object containing the new profile selection
-                information
-        """
-        course, term = self._get_course_and_term(course_id, term_id, session=session)
-        for spawn_role, profile_name in profiles_selection.items():
-            current_selection = term.spawn_role_selections[spawn_role]
-            if current_selection.profile_name == profile_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_profile_exists(spawn_role, profile_name)
-            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=current_selection.resource_tier_name, profile_name=profile_name
+                resource_tier_name=tier_name
             )
         self.course_repository.update_course(course_id, course, session=session)
 
@@ -521,7 +460,7 @@ class CourseAPI(BaseAPI):
             self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
 
             term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name, profile_name=current_selection.profile_name
+                resource_tier_name=tier_name
             )
         self.course_repository.update_course(course_id, course, session=session)
 

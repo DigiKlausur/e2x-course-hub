@@ -118,8 +118,6 @@ async def patch_course_environment(
         course_api.set_course_image(user, course_id, update.image.family, session=session)
     if update.resources is not None:
         course_api.set_course_resources(user, course_id, update.resources, session=session)
-    if update.profiles is not None:
-        course_api.set_course_profiles(user, course_id, update.profiles, session=session)
     return course_assembler.environment(
         course_api.get_course(user=user, course_id=course_id, session=session)
     )

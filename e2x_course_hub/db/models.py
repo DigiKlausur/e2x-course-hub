@@ -67,7 +67,6 @@ class CourseSpawnConfigRow(Base):
     spawn_role: Mapped[SpawnRole]
 
     resource: Mapped[str]
-    profile: Mapped[str]
 
     course: Mapped["CourseRow"] = relationship(back_populates="spawn_configs")
 
@@ -130,7 +129,6 @@ class TermSpawnConfigRow(Base):
     spawn_role: Mapped[SpawnRole]
 
     resource: Mapped[str]
-    profile: Mapped[str]
 
     term: Mapped["TermRow"] = relationship(back_populates="spawn_configs")
 

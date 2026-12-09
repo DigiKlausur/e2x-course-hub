@@ -1,13 +1,9 @@
 from e2x_hub_rbac.auth import PermissionChecker
 
-from ...schema.catalog import ImageFamilyOptions, ProfileOptions, ResourceTierOptions
+from ...schema.catalog import ImageFamilyOptions, ResourceTierOptions
 from ...schema.types import SpawnRole
 from ..actions import LmsActions, lms_actions, user_can
-from .schemas import (
-    ImageCatalogResponse,
-    ProfileCatalogResponse,
-    ResourceTiersResponse,
-)
+from .schemas import ImageCatalogResponse, ResourceTiersResponse
 
 
 class InfrastructureAssembler:
@@ -27,11 +23,4 @@ class InfrastructureAssembler:
     ) -> ResourceTiersResponse:
         return ResourceTiersResponse(
             actions=self._lms_actions().catalogs.resources, catalog=resource_tiers
-        )
-
-    def profile_catalog(
-        self, available_profiles: dict[SpawnRole, ProfileOptions]
-    ) -> ProfileCatalogResponse:
-        return ProfileCatalogResponse(
-            actions=self._lms_actions().catalogs.profiles, catalog=available_profiles
         )

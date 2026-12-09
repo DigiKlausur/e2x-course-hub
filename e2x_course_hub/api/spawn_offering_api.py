@@ -47,7 +47,6 @@ class SpawnOfferingAPI(BaseAPI, SpawnOfferingProvider):
                         resource_tier_name=term.spawn_role_selections[
                             spawn_role
                         ].resource_tier_name,
-                        profile_name=term.spawn_role_selections[spawn_role].profile_name,
                     )
                     spawn_offerings.append(
                         SpawnOffering(

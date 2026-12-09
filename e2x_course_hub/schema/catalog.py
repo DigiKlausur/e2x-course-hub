@@ -17,13 +17,6 @@ class UnknownSpawnRoleError(CatalogError):
         super().__init__(f"Spawn role '{spawn_role}' not found in the catalog.")
 
 
-class UnknownProfileError(CatalogError):
-    """Raised when a profile is not found in the catalog."""
-
-    def __init__(self, profile_name: str):
-        super().__init__(f"Profile '{profile_name}' not found in the catalog.")
-
-
 class UnknownResourceTierError(CatalogError):
     """Raised when a resource tier is not found in the catalog."""
 
@@ -46,13 +39,11 @@ class UnknownImageTagError(CatalogError):
 
 
 class UnavailableSelection(BaseModel):
-    """A selected image family, image tag, resource tier or profile that is not in the catalog."""
+    """A selected image family, image tag or resource tier that is not in the catalog."""
 
-    kind: Literal["image_family", "image_tag", "resource_tier", "profile"]
+    kind: Literal["image_family", "image_tag", "resource_tier"]
     name: str
-    spawn_role: SpawnRole | None = Field(
-        default=None, description="Set for resource tiers and profiles."
-    )
+    spawn_role: SpawnRole | None = Field(default=None, description="Set for resource tiers.")
 
 
 def _fails(check: Callable[[], None]) -> bool:
@@ -61,35 +52,6 @@ def _fails(check: Callable[[], None]) -> bool:
     except CatalogError:
         return True
     return False
-
-
-class ProfileOption(BaseModel):
-    """A profile option for a specific spawn role."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    display_name: str = Field(min_length=1)
-    description: str | None = None
-
-
-class ProfileOptions(BaseModel):
-    """A collection of profile options for a specific spawn role."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    default_profile: str = Field(min_length=1)
-    profiles: dict[str, ProfileOption]
-
-    @model_validator(mode="after")
-    def _default_profile_must_exist(self) -> Self:
-        if self.default_profile not in self.profiles:
-            raise ValueError(
-                f"default_profile '{self.default_profile}' not in profiles: "
-                f"{list(self.profiles.keys())}"
-            )
-        return self
-
-    def assert_profile_exists(self, profile_name: str) -> None:
-        if profile_name not in self.profiles:
-            raise UnknownProfileError(profile_name)
 
 
 class ResourceTierOption(BaseModel):
@@ -124,11 +86,10 @@ class ResourceTierOptions(BaseModel):
 
 
 class SpawnRoleOptions(BaseModel):
-    """Options for a specific spawn role, including profiles and resource tiers."""
+    """Options for a specific spawn role."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    profile_options: ProfileOptions
     resource_tier_options: ResourceTierOptions
 
 
@@ -199,11 +160,6 @@ class InfrastructureCatalogOptions(BaseModel):
             image_selection.family, image_selection.tag
         )
 
-    def assert_profile_exists(self, spawn_role: SpawnRole, profile_name: str) -> None:
-        if spawn_role not in self.spawn_role_options:
-            raise UnknownSpawnRoleError(spawn_role)
-        self.spawn_role_options[spawn_role].profile_options.assert_profile_exists(profile_name)
-
     def assert_resource_tier_exists(self, spawn_role: SpawnRole, tier_name: str) -> None:
         if spawn_role not in self.spawn_role_options:
             raise UnknownSpawnRoleError(spawn_role)
@@ -224,14 +180,10 @@ class InfrastructureCatalogOptions(BaseModel):
         ):
             unavailable.append(UnavailableSelection(kind="image_tag", name=image.tag))
         for role, selection in spawn_role_selections.items():
-            tier, profile = selection.resource_tier_name, selection.profile_name
+            tier = selection.resource_tier_name
             if _fails(lambda: self.assert_resource_tier_exists(role, tier)):
                 unavailable.append(
                     UnavailableSelection(kind="resource_tier", name=tier, spawn_role=role)
-                )
-            if _fails(lambda: self.assert_profile_exists(role, profile)):
-                unavailable.append(
-                    UnavailableSelection(kind="profile", name=profile, spawn_role=role)
                 )
         return unavailable
 
@@ -251,5 +203,4 @@ class InfrastructureCatalogOptions(BaseModel):
             spawn_role=spawn_role,
             image=self.get_default_image_selection(),
             resource_tier_name=role_options.resource_tier_options.default_tier,
-            profile_name=role_options.profile_options.default_profile,
         )

@@ -13,7 +13,6 @@ class Environment(BaseModel):
 
     image: PartialImageSelection
     resources: dict[SpawnRole, str] = {}
-    profiles: dict[SpawnRole, str] = {}
     unavailable: list[UnavailableSelection] = []
 
 
@@ -25,4 +24,3 @@ class EnvironmentUpdate(BaseModel):
 
     image: PartialImageSelection | None = None
     resources: dict[SpawnRole, str] | None = None
-    profiles: dict[SpawnRole, str] | None = None

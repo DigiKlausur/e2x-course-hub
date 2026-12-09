@@ -31,7 +31,6 @@ class LmsMembersActions(BaseModel):
 class LmsCatalogsActions(BaseModel):
     images: CatalogActions
     resources: CatalogActions
-    profiles: CatalogActions
 
 
 class LmsActions(BaseModel):

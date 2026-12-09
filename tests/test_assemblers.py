@@ -36,9 +36,7 @@ def test_course_environment_is_available_when_everything_is_in_the_catalog():
 
 def test_course_environment_lists_a_resource_tier_missing_from_the_catalog():
     course = make_course()
-    course.spawn_role_selections[SpawnRole.GRADER] = SpawnRoleSelection(
-        resource_tier_name="large", profile_name="default"
-    )
+    course.spawn_role_selections[SpawnRole.GRADER] = SpawnRoleSelection(resource_tier_name="large")
 
     assert COURSE_ASSEMBLER.environment(course).unavailable == [
         UnavailableSelection(kind="resource_tier", name="large", spawn_role=SpawnRole.GRADER)

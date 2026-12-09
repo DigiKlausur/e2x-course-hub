@@ -15,10 +15,7 @@ from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
 
 IMAGE = ImageSelection(family="python", tag="latest")
-SELECTIONS = {
-    role: SpawnRoleSelection(resource_tier_name="small", profile_name="default")
-    for role in SpawnRole
-}
+SELECTIONS = {role: SpawnRoleSelection(resource_tier_name="small") for role in SpawnRole}
 
 # Matches the selections of `make_course`; "2026-09" is the default over an older tag.
 CATALOG = InfrastructureCatalogOptions.model_validate(
@@ -36,10 +33,6 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
         },
         "spawn_role_options": {
             role: {
-                "profile_options": {
-                    "default_profile": "default",
-                    "profiles": {"default": {"display_name": "Default"}},
-                },
                 "resource_tier_options": {
                     "default_tier": "small",
                     "tiers": {"small": {"display_name": "Small", "description": "Small"}},
