@@ -2,15 +2,25 @@
 
 A course runs in one or more semesters, such as `WS23`. Students, teaching
 assistants, instructors and observers are members of a semester, not of the course,
-and every semester has its own notebook image and resources.
+and every semester has its own workspace setup: the software and computing power
+students and graders get (see **The workspace setup** below).
 
 ## Create a semester
 
 Course owners click **Create Semester** on the course's **Overview** tab and enter a
-semester ID such as `WS23`. The new semester starts with the runtime of the course's
-most recently created semester, but with the current default version of its image
-family, so it never starts with an outdated version. The first semester of a course
-starts with the defaults of the deployment.
+semester ID such as `WS23`.
+
+The new semester starts with the workspace setup of the course's most recently created
+semester, but with the current default version of its image, so it never starts with
+an outdated version. You pick a standard setup instead (see below) when:
+
+- it is the first semester of the course, or
+- the most recent semester uses something that is no longer offered, for example a
+  retired GPU. The dialog says what is missing.
+
+If the deployment offers no standard setups, the first semester starts with the
+deployment's defaults, and later semesters always copy the most recent one.
+
 Under **Student access**, choose **Unrestricted** to let students start notebook
 servers at any time, or **Restricted** to set when it opens or closes (see **Set the
 student access period** below).
@@ -34,27 +44,56 @@ The **Overview** tab shows:
 - **Student join link**: the link with which students join the semester themselves
   (see **Invite students with a join link** below). Only course owners and
   instructors see it.
-- **Semester Runtime**: the notebook image, student resources and grader resources of
-  this semester.
+- **Workspace setup**: what students and graders get when they start their notebook
+  server in this semester (see below).
 
-## Change the semester runtime
+## The workspace setup
 
-The semester runtime has these parts:
+A workspace setup consists of:
 
-| Setting                     | Meaning                                                     |
-| --------------------------- | ----------------------------------------------------------- |
-| **Notebook Image**          | The image family and version notebook servers start from, such as a data science image. |
-| **Student** / **Grader** resources | One setting per resource category and environment, such as **Student Resources** (CPU, memory, …) or **Grader GPU**. |
+| Part                 | Meaning                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| **Image**            | The software: the image family and version notebook servers start from, such as a data science image. |
+| **Student** / **Grader** resources | The computing power: one choice per resource category, such as **Resources** (CPU, memory, …) or **GPU**, separately for students and graders. |
 
-The images, resource categories and their options come from the infrastructure
-catalog. They are defined by the administrators of the deployment, not in the course
-service. A semester without a choice for a category, for example one the administrators
-added later, uses the category's default.
+The administrators of the deployment define what can be chosen: the images, the
+resource categories and their options, and usually a few **standard setups** (such as
+"Data" or "GPU") that bundle an image and resources for a purpose. They are not
+defined in the course service.
 
-Course owners and instructors can click **Change** next to a setting in **Semester
-Runtime**. The change only affects this semester. It applies to notebook servers that
-are started after the change. Servers that are already running keep their old
-settings until they are restarted.
+The **Workspace setup** card shows the standard setup the semester is based on, what
+it is for, and its software. A semester that is not based on a standard setup shows
+**Custom setup**. A badge shows when something deserves a look:
+
+| Badge               | Meaning                                                              |
+| ------------------- | -------------------------------------------------------------------- |
+| (none)              | The semester uses the standard setup as it was picked.               |
+| **Customized**      | Someone changed single values after picking the standard setup.      |
+| **Older version**   | The administrators have changed the standard setup since this semester picked it. Nothing changes for the semester unless you pick it again. |
+| **Needs attention** | The semester uses something that is no longer offered. Students and graders cannot start their servers until you choose another setup. |
+
+### Change the workspace setup
+
+Course owners and instructors click **Change** on the **Workspace setup** card and
+pick a standard setup. On an older version, the card of the semester's standard setup
+says how many values differ; picking it again updates the semester to the current
+version.
+
+**Advanced settings** shows every value as a dropdown. Values you changed are marked
+**changed**, and on an older version each value the current standard setup sets
+differently shows that value. **Back to standard setups** returns to the cards. If the
+deployment offers no standard setups, the dialog shows only these dropdowns.
+
+A change only affects this semester. It applies to notebook servers that are started
+after the change. Servers that are already running keep their old setup until they
+are restarted.
+
+```{note}
+A standard setup is a starting point, not a guarantee. Even with the same standard
+setup, semesters can differ: each new semester gets the current version of its image,
+and single values can be changed per semester. A resource category the administrators
+add later uses its default (for example "No GPU") in existing semesters.
+```
 
 ## Start a notebook server
 
