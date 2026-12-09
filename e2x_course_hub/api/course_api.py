@@ -83,7 +83,8 @@ class CourseAPI(BaseAPI):
 
         If the catalog has presets, the first term of a course and a term whose latest term
         uses values the catalog no longer offers must pick one. Without presets, the first
-        term gets the catalog defaults, and unavailable values are copied as is.
+        term gets the default image and stores no resource choices (so it uses the category
+        defaults), and unavailable values are copied as is.
         """
         if preset_name is not None:
             return self._setup_from_preset(preset_name)
@@ -99,14 +100,11 @@ class CourseAPI(BaseAPI):
                     latest_id, [item.model_dump(mode="json") for item in unavailable]
                 )
         if latest is None:
+            # Store no resource choices: every category then follows the catalog's
+            # current default, even if the provider changes it later.
             return TermConfig(
                 image=catalog.get_default_image_selection(),
-                spawn_role_selections={
-                    role: SpawnRoleSelection(
-                        resource_selections=role_options.resolve_resource_selections({})
-                    )
-                    for role, role_options in catalog.spawn_role_options.items()
-                },
+                spawn_role_selections={},
             )
         family = catalog.image_family_options.families.get(latest.image.family)
         return TermConfig(

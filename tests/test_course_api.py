@@ -42,13 +42,14 @@ def _student_resources(repository, term_id: str) -> dict[str, str]:
     return term.get_spawn_role_selection(SpawnRole.STUDENT).resource_selections
 
 
-def test_first_term_of_a_course_gets_the_catalog_defaults(repository):
+def test_first_term_of_a_course_gets_the_default_image_and_stores_no_resources(repository):
     repository.create_course(make_course())
 
     term = _course_api(repository).add_term(OWNER, "c1", "t1")
 
     assert term.image == ImageSelection(family="python", tag="2026-09")
-    assert term.spawn_role_selections == SELECTIONS
+    assert term.spawn_role_selections == {}
+    assert repository.get_term("c1", "t1").spawn_role_selections == {}
 
 
 def test_new_term_copies_the_latest_term_but_gets_the_default_tag(repository):
