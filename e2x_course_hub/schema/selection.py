@@ -4,7 +4,7 @@ from .types import SpawnRole
 
 
 class ImageSelection(BaseModel):
-    """A selection of an image family and an optional tag."""
+    """A selection of an image family and a tag; PartialImageSelection has an optional tag."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     family: str = Field(min_length=1)
