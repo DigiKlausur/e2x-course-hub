@@ -79,15 +79,23 @@ InfrastructureCatalogOptions
 │       ├── display_name, description
 │       ├── default_tag: str
 │       └── tags: {tag → ImageTagInfo(status, message?)}
-└── spawn_role_options: {SpawnRole → SpawnRoleOptions}   # SpawnRole: student, grader
-    └── resource_categories: {name → ResourceCategory}
-        ├── display_name, description
-        ├── default_option: str
-        └── options: {name → ResourceOption(display_name, description, warning?, metadata?)}
+├── spawn_role_options: {SpawnRole → SpawnRoleOptions}   # SpawnRole: student, grader
+│   └── resource_categories: {name → ResourceCategory}
+│       ├── display_name, description
+│       ├── default_option: str
+│       └── options: {name → ResourceOption(display_name, description, warning?, metadata?)}
+└── workspace_presets: {name → WorkspacePreset}          # optional, in display order
+    ├── display_name, description
+    ├── image: PartialImageSelection                      # no tag → family's default tag
+    └── spawn_role_selections: {SpawnRole → SpawnRoleSelection(resource_selections)}
 ```
 
 A resource category is one independent choice per spawn role, such as the resource tier
 (Small / Medium / Large) or the GPU. A term picks one option per category.
+
+A workspace preset is a named starting point for a term, such as "Data" or "GPU": an
+image plus resource options per role. Like a term, it may leave out a role or category,
+which then uses the category default. A provider without presets leaves the field out.
 
 Everything else a spawn needs (environment variables, mounts, …) is decided by the
 provider per spawn role; the course hub never sees it.
@@ -102,6 +110,8 @@ Guarantees, enforced at construction time:
 
 - Every `default_*` refers to an entry that exists — a typo fails the load, with a
   message listing the valid keys.
+- Every workspace preset uses only image families, tags, roles, categories and options
+  that exist in the catalog — otherwise the load fails, naming the preset.
 - All models are `frozen` and `extra="forbid"` — immutable, and unknown keys are rejected.
 
 
@@ -137,7 +147,7 @@ provider owns the catalog, so it completes the selection at spawn time:
 There are exactly two failure classes:
 
 1. **Malformed catalog** → `pydantic.ValidationError` at construction time. Catalog data
-   that doesn't fit the schema (including broken `default_*` references) fails fast when
+   that doesn't fit the schema (including broken `default_*` and preset references) fails fast when
    the catalog is loaded.
 2. **Invalid selection** → a `CatalogError` subclass at  `assert_*` time.
    All of them are also `ValueError`s, and all are catchable as `CatalogError`:

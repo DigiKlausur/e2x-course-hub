@@ -177,6 +177,22 @@ class ImageFamilyOptions(BaseModel):
             raise UnknownImageTagError(family_name=family_name, tag=tag)
 
 
+class WorkspacePreset(BaseModel):
+    """A named workspace setup a term can start from: an image and resource options.
+
+    A role or category the preset leaves out uses the category default, as in a term.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    display_name: str = Field(min_length=1)
+    description: str = Field(min_length=1, description="What the preset is for.")
+    image: PartialImageSelection = Field(
+        description="Without a tag, the image family's default tag is used."
+    )
+    spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = Field(default_factory=dict)
+
+
 class InfrastructureCatalogOptions(BaseModel):
     """The complete infrastructure catalog, including image families and spawn role options."""
 
@@ -184,6 +200,24 @@ class InfrastructureCatalogOptions(BaseModel):
 
     image_family_options: ImageFamilyOptions
     spawn_role_options: dict[SpawnRole, SpawnRoleOptions]
+    workspace_presets: dict[str, WorkspacePreset] = Field(
+        default_factory=dict, description="Preset name -> preset, in display order."
+    )
+
+    @model_validator(mode="after")
+    def _presets_must_use_catalog_values(self) -> Self:
+        for name, preset in self.workspace_presets.items():
+            try:
+                self.image_family_options.assert_family_and_tag_exists(
+                    preset.image.family, preset.image.tag
+                )
+                for role, selection in preset.spawn_role_selections.items():
+                    role_options = self.get_spawn_role_options(role)
+                    for category, option in selection.resource_selections.items():
+                        role_options.assert_resource_option_exists(category, option)
+            except CatalogError as error:
+                raise ValueError(f"workspace preset '{name}': {error}") from error
+        return self
 
     def assert_image_selection_exists(self, image_selection: ImageSelection) -> None:
         self.image_family_options.assert_family_and_tag_exists(

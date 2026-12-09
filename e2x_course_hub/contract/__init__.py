@@ -13,6 +13,7 @@ from ..schema.catalog import (
     UnknownResourceCategoryError,
     UnknownResourceOptionError,
     UnknownSpawnRoleError,
+    WorkspacePreset,
 )
 from ..schema.selection import CourseReference, ImageSelection, SpawnOffering, SpawnSelection
 from ..schema.types import SpawnRole, UserLike
@@ -41,4 +42,5 @@ __all__ = [
     "UnknownResourceOptionError",
     "UnknownSpawnRoleError",
     "UserLike",
+    "WorkspacePreset",
 ]

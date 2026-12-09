@@ -1,6 +1,8 @@
+import pytest
 from conftest import CATALOG, SELECTIONS
+from pydantic import ValidationError
 
-from e2x_course_hub.schema.catalog import UnavailableSelection
+from e2x_course_hub.schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from e2x_course_hub.schema.selection import PartialImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
 
@@ -55,3 +57,46 @@ def test_resolve_resource_selections_uses_defaults_and_drops_removed_categories(
     resolved = role_options.resolve_resource_selections({"tier": "medium", "fpga": "big"})
 
     assert resolved == {"tier": "medium", "gpu": "none"}
+
+
+PYTHON = {"family": "python"}
+
+
+def _catalog_with_preset(**preset) -> InfrastructureCatalogOptions:
+    data = CATALOG.model_dump()
+    data["workspace_presets"] = {
+        "data": {"display_name": "Data", "description": "For data analysis", **preset}
+    }
+    return InfrastructureCatalogOptions.model_validate(data)
+
+
+def _student_resources(**resource_selections) -> dict:
+    return {SpawnRole.STUDENT: {"resource_selections": resource_selections}}
+
+
+def test_a_preset_may_leave_out_the_tag_roles_and_categories():
+    catalog = _catalog_with_preset(
+        image=PYTHON, spawn_role_selections=_student_resources(gpu="l40s")
+    )
+
+    assert list(catalog.workspace_presets) == ["data"]
+
+
+@pytest.mark.parametrize(
+    ("preset", "error"),
+    [
+        ({"image": {"family": "retired"}}, "Image family 'retired'"),
+        ({"image": {"family": "python", "tag": "2024-09"}}, "Image tag '2024-09'"),
+        (
+            {"image": PYTHON, "spawn_role_selections": _student_resources(fpga="big")},
+            "Resource category 'fpga'",
+        ),
+        (
+            {"image": PYTHON, "spawn_role_selections": _student_resources(gpu="h100")},
+            "Resource option 'h100'",
+        ),
+    ],
+)
+def test_a_preset_must_use_values_from_the_catalog(preset, error):
+    with pytest.raises(ValidationError, match=f"workspace preset 'data': {error}"):
+        _catalog_with_preset(**preset)
