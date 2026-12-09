@@ -45,10 +45,6 @@ class CourseMetadataActions(BaseModel):
     edit: bool
 
 
-class CourseEnvironmentActions(BaseModel):
-    select: bool
-
-
 class CourseTermsActions(BaseModel):
     add: bool
 
@@ -61,7 +57,6 @@ class CourseActions(BaseModel):
     view: bool
     remove: bool
     metadata: CourseMetadataActions
-    environment: CourseEnvironmentActions
     terms: CourseTermsActions
     members: CourseMembersActions
 

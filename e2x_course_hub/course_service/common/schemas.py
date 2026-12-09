@@ -6,10 +6,7 @@ from ...schema.types import SpawnRole
 
 
 class Environment(BaseModel):
-    """Response body containing the environment configuration of a course or term.
-
-    A course has no image tag; each new term gets the family's default tag.
-    """
+    """Response body containing the environment configuration of a term."""
 
     image: PartialImageSelection
     resources: dict[SpawnRole, str] = {}
@@ -17,9 +14,9 @@ class Environment(BaseModel):
 
 
 class EnvironmentUpdate(BaseModel):
-    """Request body for updating the environment configuration of a course or term.
+    """Request body for updating the environment configuration of a term.
 
-    A course ignores the image tag; a term without one gets the family's default tag.
+    Without an image tag, the term gets the family's default tag.
     """
 
     image: PartialImageSelection | None = None

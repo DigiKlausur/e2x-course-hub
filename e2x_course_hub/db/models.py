@@ -40,42 +40,12 @@ class CourseRow(Base):
     course_name: Mapped[str]
     description: Mapped[Optional[str]]
 
-    # Image family for new terms; each term gets the family's default tag when created.
-    image_family: Mapped[str]
-
     # Set by the repository; empty for courses created before this column existed.
     created_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
-
-    spawn_configs: Mapped[List["CourseSpawnConfigRow"]] = relationship(
-        back_populates="course",
-        cascade="all, delete-orphan",
-    )
 
     terms: Mapped[List["TermRow"]] = relationship(
         back_populates="course",
         cascade="all, delete-orphan",
-    )
-
-
-class CourseSpawnConfigRow(Base):
-    __tablename__ = "course_spawn_configs"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-
-    course_id: Mapped[str] = mapped_column(ForeignKey("courses.course_id", ondelete="CASCADE"))
-
-    spawn_role: Mapped[SpawnRole]
-
-    resource: Mapped[str]
-
-    course: Mapped["CourseRow"] = relationship(back_populates="spawn_configs")
-
-    __table_args__ = (
-        UniqueConstraint(
-            "course_id",
-            "spawn_role",
-            name="uq_course_spawn_role",
-        ),
     )
 
 

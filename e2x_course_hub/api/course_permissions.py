@@ -10,8 +10,6 @@ class CoursePermission(PermissionEnum):
     COURSE_REMOVE = ("course.remove", Scope.COURSE)
     COURSE_EDIT_METADATA = ("course.edit_metadata", Scope.COURSE)
     COURSE_VIEW_METADATA = ("course.view_metadata", Scope.COURSE)
-    COURSE_SELECT_IMAGE = ("course.select_image", Scope.COURSE)
-    COURSE_SELECT_RESOURCES = ("course.select_resources", Scope.COURSE)
 
     TERM_ADD = ("term.add", Scope.COURSE)
     TERM_REMOVE = ("term.remove", Scope.TERM)
@@ -32,8 +30,6 @@ class CoursePermissionSets:
             CoursePermission.COURSE_REMOVE,
             CoursePermission.COURSE_EDIT_METADATA,
             CoursePermission.COURSE_VIEW_METADATA,
-            CoursePermission.COURSE_SELECT_IMAGE,
-            CoursePermission.COURSE_SELECT_RESOURCES,
             CoursePermission.TERM_ADD,
             CoursePermission.TERM_REMOVE,
             CoursePermission.TERM_VIEW,
@@ -57,8 +53,6 @@ class CoursePermissionSets:
             CoursePermission.COURSE_REMOVE,
             CoursePermission.COURSE_EDIT_METADATA,
             CoursePermission.COURSE_VIEW_METADATA,
-            CoursePermission.COURSE_SELECT_IMAGE,
-            CoursePermission.COURSE_SELECT_RESOURCES,
         ]
     )
 

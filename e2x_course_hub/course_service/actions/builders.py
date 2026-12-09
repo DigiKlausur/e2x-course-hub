@@ -14,7 +14,6 @@ from .can import Can
 from .models import (
     CatalogActions,
     CourseActions,
-    CourseEnvironmentActions,
     CourseMembersActions,
     CourseMetadataActions,
     CourseTermsActions,
@@ -81,12 +80,6 @@ def course_actions(can: Can) -> CourseActions:
         metadata=CourseMetadataActions(
             view=can(CoursePermission.COURSE_VIEW_METADATA),
             edit=can(CoursePermission.COURSE_EDIT_METADATA),
-        ),
-        environment=CourseEnvironmentActions(
-            select=can(
-                CoursePermission.COURSE_SELECT_IMAGE,
-                CoursePermission.COURSE_SELECT_RESOURCES,
-            ),
         ),
         terms=CourseTermsActions(add=can(CoursePermission.TERM_ADD)),
         members=CourseMembersActions(

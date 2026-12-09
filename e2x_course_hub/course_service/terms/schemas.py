@@ -26,7 +26,7 @@ class TermDetailResponse(BaseModel):
 
 
 class CreateTermRequest(BaseModel):
-    """Request body for creating a term. The term's environment comes from the course."""
+    """Request body for creating a term. The term's environment is copied from the latest term."""
 
     access_period: StudentAccessPeriod | None = None
 

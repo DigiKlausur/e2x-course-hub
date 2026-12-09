@@ -163,23 +163,6 @@ class InvalidUsernamesError(APIError):
         super().__init__(detail=detail, usernames=usernames, hints=hints)
 
 
-class ImageFamilyNotFoundError(APIError):
-    """
-    Error raised when a specified image family is not found in the infrastructure catalog.
-    """
-
-    status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:image-family-not-found"
-    title: str = "Image Family Not Found"
-
-    def __init__(self, family_name: str):
-        """
-        :param family_name: The name of the image family that was not found.
-        """
-        detail = f"Image family '{family_name}' was not found in the infrastructure catalog."
-        super().__init__(detail=detail, family_name=family_name)
-
-
 class ImageTagNotFoundError(APIError):
     """
     Error raised when a specified image tag is not found in the infrastructure catalog.
@@ -199,24 +182,3 @@ class ImageTagNotFoundError(APIError):
             "in the infrastructure catalog."
         )
         super().__init__(detail=detail, family_name=family_name, tag_name=tag_name)
-
-
-class ResourceTierNotFoundError(APIError):
-    """
-    Error raised when a specified resource tier is not found in the infrastructure catalog.
-    """
-
-    status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:resource-tier-not-found"
-    title: str = "Resource Tier Not Found"
-
-    def __init__(self, tier_name: str, spawn_role: str):
-        """
-        :param tier_name: The name of the resource tier that was not found.
-        :param spawn_role: The role for which the resource tier was not found.
-        """
-        detail = (
-            f"Resource tier '{tier_name}' for role '{spawn_role}' was not found "
-            "in the infrastructure catalog."
-        )
-        super().__init__(detail=detail, tier_name=tier_name, spawn_role=spawn_role)

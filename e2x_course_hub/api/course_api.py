@@ -13,8 +13,6 @@ from ..db.repository import CourseRepository
 from ..errors import (
     CourseExistsError,
     CourseNotFoundError,
-    ImageFamilyNotFoundError,
-    ResourceTierNotFoundError,
     StudentJoinLinkInvalidError,
     TermExistsError,
     TermNotFoundError,
@@ -62,26 +60,35 @@ class CourseAPI(BaseAPI):
     def infrastructure_options(self) -> InfrastructureCatalogOptions:
         return self._infrastructure_catalog_provider.get_infrastructure_catalog()
 
-    def assert_infrastructure_options_exist(self, course: CourseConfig):
-        """Assert that the infrastructure options specified in the course exist in the catalog.
+    def _setup_for_new_term(self, course: CourseConfig) -> TermConfig:
+        """The setup a new term starts with: a copy of the latest term's, but with the
+        image family's current default tag, so a new term never starts on an old image.
 
-        Args:
-            course: The CourseConfig object containing the course configuration
-        Raises:
-            ImageFamilyNotFoundError: If the image family does not exist in the catalog
-            ResourceTierNotFoundError: If a resource tier does not exist in the catalog
+        A course without terms gets the catalog defaults. A value the catalog no longer
+        offers is copied as is and shows up as unavailable in the new term.
         """
-        unavailable = self.infrastructure_options.find_unavailable(
-            PartialImageSelection(family=course.image_family), course.spawn_role_selections
+        catalog = self.infrastructure_options
+        latest = course.get_latest_term()
+        if latest is None:
+            return TermConfig(
+                image=catalog.get_default_image_selection(),
+                spawn_role_selections={
+                    role: SpawnRoleSelection(
+                        resource_tier_name=catalog.get_default_spawn_selection(
+                            role
+                        ).resource_tier_name
+                    )
+                    for role in SpawnRole
+                },
+            )
+        family = catalog.image_family_options.families.get(latest.image.family)
+        return TermConfig(
+            image=ImageSelection(
+                family=latest.image.family,
+                tag=family.default_tag if family else latest.image.tag,
+            ),
+            spawn_role_selections=latest.spawn_role_selections,
         )
-        if not unavailable:
-            return
-        first = unavailable[0]
-        match first.kind:
-            case "image_family":
-                raise ImageFamilyNotFoundError(first.name)
-            case "resource_tier":
-                raise ResourceTierNotFoundError(first.name, str(first.spawn_role))
 
     def _get_course(self, course_id: str, session: Optional[Session] = None) -> CourseConfig:
         """Get a course by ID, raises CourseNotFoundError if not found."""
@@ -192,7 +199,6 @@ class CourseAPI(BaseAPI):
         """
         if self.course_repository.get_course(course.metadata.course_id, session=session):
             raise CourseExistsError(course.metadata.course_id)
-        self.assert_infrastructure_options_exist(course)
         return self.course_repository.create_course(course, session=session)
 
     @require_permission(CoursePermission.COURSE_REMOVE)
@@ -248,10 +254,9 @@ class CourseAPI(BaseAPI):
         access_period: Optional[StudentAccessPeriod] = None,
         session: Optional[Session] = None,
     ) -> TermConfig:
-        """Add a new term with the course's image family and resources.
+        """Add a new term that copies the setup of the course's latest term.
 
-        The term gets the image family's current default tag, so new terms never
-        start with an outdated tag.
+        See `_setup_for_new_term` for what is copied.
 
         Args:
             user: The user adding the term
@@ -260,23 +265,13 @@ class CourseAPI(BaseAPI):
             access_period: When students may spawn the term; empty means no limit
         Raises:
             TermExistsError: If a term with the same ID already exists
-            ImageFamilyNotFoundError: If the course's image family is not in the catalog
-            ResourceTierNotFoundError: If a course's resource tier is not in the catalog
         Returns:
             The TermConfig object for the newly added term
         """
         course = self._get_course(course_id, session=session)
         if term_id in course.terms:
             raise TermExistsError(course_id, term_id)
-        self.assert_infrastructure_options_exist(course)
-        families = self.infrastructure_options.image_family_options.families
-        term = TermConfig(
-            image=ImageSelection(
-                family=course.image_family,
-                tag=families[course.image_family].default_tag,
-            ),
-            spawn_role_selections=course.spawn_role_selections,
-        )
+        term = self._setup_for_new_term(course)
         if access_period is not None:
             term.student_access_start = access_period.student_access_start
             term.student_access_end = access_period.student_access_end
@@ -317,56 +312,6 @@ class CourseAPI(BaseAPI):
         """
         _, term = self._get_course_and_term(course_id, term_id, session=session)
         return term
-
-    @require_permission(CoursePermission.COURSE_SELECT_IMAGE)
-    def set_course_image(
-        self,
-        user: UserLike,
-        course_id: str,
-        image_family: str,
-        session: Optional[Session] = None,
-    ):
-        """Set the image family that new terms of the specified course get.
-
-        Args:
-            user: The user setting the course image
-            course_id: The course ID
-            image_family: The image family; new terms get its default tag
-        """
-        course = self._get_course(course_id, session=session)
-        self.infrastructure_options.image_family_options.assert_family_and_tag_exists(
-            image_family, tag=None
-        )
-        course.image_family = image_family
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.COURSE_SELECT_RESOURCES)
-    def set_course_resources(
-        self,
-        user: UserLike,
-        course_id: str,
-        resources_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default resource tier for the specified course.
-
-        Args:
-            user: The user setting the course resources
-            course_id: The course ID
-            resources_selection: The resource selection object containing the new resource tier
-                information
-        """
-        course = self._get_course(course_id, session=session)
-        for spawn_role, tier_name in resources_selection.items():
-            current_selection = course.spawn_role_selections[spawn_role]
-            if current_selection.resource_tier_name == tier_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
-
-            course.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_VIEW)
     def get_term_image(

@@ -1,12 +1,10 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-import pytest
-from conftest import StubCatalogProvider, make_course
+from conftest import SELECTIONS, StubCatalogProvider, make_course, make_term
 
 from e2x_course_hub.api.course_api import CourseAPI
-from e2x_course_hub.errors import ImageFamilyNotFoundError, ResourceTierNotFoundError
-from e2x_course_hub.schema.course import StudentAccessPeriod
+from e2x_course_hub.schema.course import StudentAccessPeriod, TermConfig
 from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
 
@@ -19,36 +17,50 @@ def _course_api(repository) -> CourseAPI:
     return CourseAPI(repository, StubCatalogProvider())
 
 
-def test_add_term_gets_the_default_tag_of_the_course_image_family(repository):
+def _term(tag: str, student_tier: str) -> TermConfig:
+    return TermConfig(
+        image=ImageSelection(family="python", tag=tag),
+        spawn_role_selections={
+            **SELECTIONS,
+            SpawnRole.STUDENT: SpawnRoleSelection(resource_tier_name=student_tier),
+        },
+    )
+
+
+def test_first_term_of_a_course_gets_the_catalog_defaults(repository):
     repository.create_course(make_course())
 
     term = _course_api(repository).add_term(OWNER, "c1", "t1")
 
     assert term.image == ImageSelection(family="python", tag="2026-09")
+    assert term.spawn_role_selections == SELECTIONS
 
 
-def test_add_term_with_an_image_family_missing_from_the_catalog_fails(repository):
-    repository.create_course(make_course().model_copy(update={"image_family": "retired"}))
+def test_new_term_copies_the_latest_term_but_gets_the_default_tag(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "older", _term("2025-09", "small"))
+    repository.add_term("c1", "latest", _term("2025-09", "medium"))
 
-    with pytest.raises(ImageFamilyNotFoundError):
-        _course_api(repository).add_term(OWNER, "c1", "t1")
+    term = _course_api(repository).add_term(OWNER, "c1", "new")
 
-
-def _make_course_with_student_selection(selection: SpawnRoleSelection):
-    course = make_course()
-    course.spawn_role_selections[SpawnRole.STUDENT] = selection
-    return course
+    assert term.image == ImageSelection(family="python", tag="2026-09")
+    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_tier_name == "medium"
 
 
-def test_add_term_with_a_resource_tier_missing_from_the_catalog_fails(repository):
-    repository.create_course(
-        _make_course_with_student_selection(SpawnRoleSelection(resource_tier_name="retired"))
-    )
+def test_new_term_copies_a_value_the_catalog_no_longer_offers(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "latest", _term("2026-09", "retired"))
 
-    with pytest.raises(ResourceTierNotFoundError) as error:
-        _course_api(repository).add_term(OWNER, "c1", "t1")
+    term = _course_api(repository).add_term(OWNER, "c1", "new")
 
-    assert error.value.extra == {"tier_name": "retired", "spawn_role": SpawnRole.STUDENT}
+    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_tier_name == "retired"
+
+
+def test_latest_term_counts_terms_without_creation_date_as_oldest():
+    dated = make_term(created_at=START)
+    course = make_course(terms={"dated": dated, "undated": make_term()})
+
+    assert course.get_latest_term() == dated
 
 
 def test_add_term_without_access_period_is_unrestricted(repository):

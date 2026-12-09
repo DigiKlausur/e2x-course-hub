@@ -15,12 +15,7 @@ from ..schema.course import CourseConfig, CourseMetadata, StudentJoinLink, TermC
 from ..schema.selection import ImageSelection, SpawnRoleSelection
 from ..schema.types import SpawnRole
 from .database import init_db
-from .models import (
-    CourseRow,
-    CourseSpawnConfigRow,
-    TermRow,
-    TermSpawnConfigRow,
-)
+from .models import CourseRow, TermRow, TermSpawnConfigRow
 
 
 class CourseRepository:
@@ -82,13 +77,6 @@ class CourseRepository:
             for term_row in row.terms
         }
 
-        spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = {
-            spawn_role_row.spawn_role: SpawnRoleSelection(
-                resource_tier_name=spawn_role_row.resource,
-            )
-            for spawn_role_row in row.spawn_configs
-        }
-
         return CourseConfig(
             metadata=CourseMetadata(
                 course_id=row.course_id,
@@ -96,25 +84,8 @@ class CourseRepository:
                 description=row.description,
                 created_at=row.created_at,
             ),
-            image_family=row.image_family,
-            spawn_role_selections=spawn_role_selections,
             terms=terms,
         )
-
-    @staticmethod
-    def _build_course_spawn_configs(
-        config: CourseConfig,
-    ) -> List[CourseSpawnConfigRow]:
-        """Build DB spawn-config rows from course configuration."""
-        roles = set(config.spawn_role_selections)
-
-        return [
-            CourseSpawnConfigRow(
-                spawn_role=spawn_role,
-                resource=config.spawn_role_selections[spawn_role].resource_tier_name,
-            )
-            for spawn_role in roles
-        ]
 
     @staticmethod
     def _build_term_spawn_configs(
@@ -136,9 +107,7 @@ class CourseRepository:
             course_id=config.metadata.course_id,
             course_name=config.metadata.course_name,
             description=config.metadata.description,
-            image_family=config.image_family,
             created_at=datetime.now(timezone.utc),
-            spawn_configs=CourseRepository._build_course_spawn_configs(config),
         )
 
         for term_id, term_config in config.terms.items():
@@ -211,44 +180,6 @@ class CourseRepository:
 
             return self._course_row_to_config(row)
 
-    def _build_single_spawn_config(
-        self,
-        course_id: str,
-        spawn_role: SpawnRole,
-        sel: SpawnRoleSelection,
-    ) -> "CourseSpawnConfigRow":
-        return CourseSpawnConfigRow(
-            course_id=course_id,
-            spawn_role=spawn_role,
-            resource=sel.resource_tier_name,
-        )
-
-    def _sync_spawn_configs(
-        self,
-        row: CourseRow,
-        course_id: str,
-        config: CourseConfig,
-    ) -> None:
-        """Update spawn-config rows in place; add new roles, remove stale ones."""
-        existing: dict[SpawnRole, "CourseSpawnConfigRow"] = {
-            sc.spawn_role: sc for sc in row.spawn_configs
-        }
-        desired = set(config.spawn_role_selections)
-
-        # Remove roles that are no longer in the config.
-        for spawn_role in set(existing) - desired:
-            row.spawn_configs.remove(existing[spawn_role])
-            del existing[spawn_role]
-
-        # Update existing rows or insert new ones.
-        for spawn_role, sel in config.spawn_role_selections.items():
-            if spawn_role in existing:
-                existing[spawn_role].resource = sel.resource_tier_name
-            else:
-                row.spawn_configs.append(
-                    self._build_single_spawn_config(course_id, spawn_role, sel)
-                )
-
     def update_course(
         self,
         course_id: str,
@@ -263,10 +194,6 @@ class CourseRepository:
             # Update scalar fields.
             row.course_name = config.metadata.course_name
             row.description = config.metadata.description
-            row.image_family = config.image_family
-
-            # Sync course-level spawn-role configuration in place.
-            self._sync_spawn_configs(row, course_id, config)
 
             # Rebuild terms (flush deletes before inserts to avoid
             # UNIQUE constraint violations from INSERT-before-DELETE ordering).

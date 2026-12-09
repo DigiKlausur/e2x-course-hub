@@ -232,98 +232,6 @@
         }
       }
     },
-    "/v1/courses/{course_id}/environment": {
-      "get": {
-        "tags": [
-          "Courses"
-        ],
-        "summary": "Get Course Environment",
-        "operationId": "get_course_environment_v1_courses__course_id__environment_get",
-        "parameters": [
-          {
-            "name": "course_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Course Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Environment"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "Courses"
-        ],
-        "summary": "Patch Course Environment",
-        "operationId": "patch_course_environment_v1_courses__course_id__environment_patch",
-        "parameters": [
-          {
-            "name": "course_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Course Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnvironmentUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Environment"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/courses/{course_id}/terms": {
       "get": {
         "tags": [
@@ -1720,9 +1628,6 @@
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadataActions"
           },
-          "environment": {
-            "$ref": "#/components/schemas/CourseEnvironmentActions"
-          },
           "terms": {
             "$ref": "#/components/schemas/CourseTermsActions"
           },
@@ -1735,7 +1640,6 @@
           "view",
           "remove",
           "metadata",
-          "environment",
           "terms",
           "members"
         ],
@@ -1763,26 +1667,9 @@
       },
       "CourseConfig": {
         "properties": {
-          "spawn_role_selections": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/SpawnRoleSelection"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Spawn Role Selections",
-            "description": "Per-spawn role selection configuration."
-          },
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadata",
             "description": "Metadata information about the course."
-          },
-          "image_family": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Image Family",
-            "description": "Image family for new terms; each gets the family's default tag."
           },
           "terms": {
             "additionalProperties": {
@@ -1790,14 +1677,12 @@
             },
             "type": "object",
             "title": "Terms",
-            "description": "Per-term configuration overrides."
+            "description": "Per-term configuration."
           }
         },
         "type": "object",
         "required": [
-          "spawn_role_selections",
-          "metadata",
-          "image_family"
+          "metadata"
         ],
         "title": "CourseConfig"
       },
@@ -1805,9 +1690,6 @@
         "properties": {
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadataResponse"
-          },
-          "environment": {
-            "$ref": "#/components/schemas/Environment"
           },
           "terms": {
             "items": {
@@ -1823,24 +1705,10 @@
         "type": "object",
         "required": [
           "metadata",
-          "environment",
           "terms",
           "actions"
         ],
         "title": "CourseDetailResponse"
-      },
-      "CourseEnvironmentActions": {
-        "properties": {
-          "select": {
-            "type": "boolean",
-            "title": "Select"
-          }
-        },
-        "type": "object",
-        "required": [
-          "select"
-        ],
-        "title": "CourseEnvironmentActions"
       },
       "CourseMembersActions": {
         "properties": {
@@ -2024,7 +1892,7 @@
         },
         "type": "object",
         "title": "CreateTermRequest",
-        "description": "Request body for creating a term. The term's environment comes from the course."
+        "description": "Request body for creating a term. The term's environment is copied from the latest term."
       },
       "Environment": {
         "properties": {
@@ -2056,7 +1924,7 @@
           "image"
         ],
         "title": "Environment",
-        "description": "Response body containing the environment configuration of a course or term.\n\nA course has no image tag; each new term gets the family's default tag."
+        "description": "Response body containing the environment configuration of a term."
       },
       "EnvironmentUpdate": {
         "properties": {
@@ -2090,7 +1958,7 @@
         },
         "type": "object",
         "title": "EnvironmentUpdate",
-        "description": "Request body for updating the environment configuration of a course or term.\n\nA course ignores the image tag; a term without one gets the family's default tag."
+        "description": "Request body for updating the environment configuration of a term.\n\nWithout an image tag, the term gets the family's default tag."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2768,6 +2636,10 @@
             "title": "Student Access End",
             "description": "Until when students may spawn the term. Empty means indefinitely."
           },
+          "image": {
+            "$ref": "#/components/schemas/ImageSelection",
+            "description": "Image configuration."
+          },
           "spawn_role_selections": {
             "additionalProperties": {
               "$ref": "#/components/schemas/SpawnRoleSelection"
@@ -2778,16 +2650,12 @@
             "type": "object",
             "title": "Spawn Role Selections",
             "description": "Per-spawn role selection configuration."
-          },
-          "image": {
-            "$ref": "#/components/schemas/ImageSelection",
-            "description": "Image configuration."
           }
         },
         "type": "object",
         "required": [
-          "spawn_role_selections",
-          "image"
+          "image",
+          "spawn_role_selections"
         ],
         "title": "TermConfig",
         "description": "Configuration for a specific term."

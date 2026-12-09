@@ -17,7 +17,7 @@ from e2x_course_hub.schema.types import SpawnRole
 IMAGE = ImageSelection(family="python", tag="latest")
 SELECTIONS = {role: SpawnRoleSelection(resource_tier_name="small") for role in SpawnRole}
 
-# Matches the selections of `make_course`; "2026-09" is the default over an older tag.
+# Matches `SELECTIONS`; "2026-09" is the default over an older tag, "small" over "medium".
 CATALOG = InfrastructureCatalogOptions.model_validate(
     {
         "image_family_options": {
@@ -35,7 +35,10 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
             role: {
                 "resource_tier_options": {
                     "default_tier": "small",
-                    "tiers": {"small": {"display_name": "Small", "description": "Small"}},
+                    "tiers": {
+                        "small": {"display_name": "Small", "description": "Small"},
+                        "medium": {"display_name": "Medium", "description": "Medium"},
+                    },
                 },
             }
             for role in SpawnRole
@@ -59,8 +62,6 @@ def make_term(**fields) -> TermConfig:
 def make_course(course_id: str = "c1", terms: dict[str, TermConfig] | None = None) -> CourseConfig:
     return CourseConfig(
         metadata=CourseMetadata(course_id=course_id, course_name="Course"),
-        image_family=IMAGE.family,
-        spawn_role_selections=SELECTIONS,
         terms=terms or {},
     )
 
