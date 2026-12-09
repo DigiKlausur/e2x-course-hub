@@ -2,7 +2,7 @@ from typing import Callable, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .selection import ImageSelection, PartialImageSelection, SpawnRoleSelection, SpawnSelection
+from .selection import ImageSelection, PartialImageSelection, SpawnRoleSelection
 from .types import SpawnRole
 
 
@@ -17,11 +17,21 @@ class UnknownSpawnRoleError(CatalogError):
         super().__init__(f"Spawn role '{spawn_role}' not found in the catalog.")
 
 
-class UnknownResourceTierError(CatalogError):
-    """Raised when a resource tier is not found in the catalog."""
+class UnknownResourceCategoryError(CatalogError):
+    """Raised when a resource category is not found in the catalog."""
 
-    def __init__(self, tier_name: str):
-        super().__init__(f"Resource tier '{tier_name}' not found in the catalog.")
+    def __init__(self, category_name: str):
+        super().__init__(f"Resource category '{category_name}' not found in the catalog.")
+
+
+class UnknownResourceOptionError(CatalogError):
+    """Raised when a resource option is not found in its category."""
+
+    def __init__(self, category_name: str, option_name: str):
+        super().__init__(
+            f"Resource option '{option_name}' not found for category '{category_name}' "
+            "in the catalog."
+        )
 
 
 class UnknownImageFamilyError(CatalogError):
@@ -39,11 +49,12 @@ class UnknownImageTagError(CatalogError):
 
 
 class UnavailableSelection(BaseModel):
-    """A selected image family, image tag or resource tier that is not in the catalog."""
+    """A selected image family, image tag or resource option that is not in the catalog."""
 
-    kind: Literal["image_family", "image_tag", "resource_tier"]
+    kind: Literal["image_family", "image_tag", "resource_option"]
     name: str
-    spawn_role: SpawnRole | None = Field(default=None, description="Set for resource tiers.")
+    spawn_role: SpawnRole | None = Field(default=None, description="Set for resource options.")
+    category: str | None = Field(default=None, description="Set for resource options.")
 
 
 def _fails(check: Callable[[], None]) -> bool:
@@ -54,8 +65,8 @@ def _fails(check: Callable[[], None]) -> bool:
     return False
 
 
-class ResourceTierOption(BaseModel):
-    """A resource tier option for a specific spawn role."""
+class ResourceOption(BaseModel):
+    """An option of a resource category, e.g. a resource tier or a GPU model."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     display_name: str = Field(min_length=1)
@@ -64,25 +75,28 @@ class ResourceTierOption(BaseModel):
     metadata: dict[str, str] | None = None
 
 
-class ResourceTierOptions(BaseModel):
-    """A collection of resource tier options for a specific spawn role."""
+class ResourceCategory(BaseModel):
+    """One independent resource choice of a spawn role, e.g. the resource tier or the GPU.
+
+    A term without a value for the category uses its default option, so the default
+    should be the safe choice (e.g. "No GPU").
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    default_tier: str = Field(min_length=1)
-    tiers: dict[str, ResourceTierOption]
+    display_name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    default_option: str = Field(min_length=1)
+    options: dict[str, ResourceOption]
 
     @model_validator(mode="after")
-    def _default_tier_must_exist(self) -> Self:
-        if self.default_tier not in self.tiers:
+    def _default_option_must_exist(self) -> Self:
+        if self.default_option not in self.options:
             raise ValueError(
-                f"default_tier '{self.default_tier}' not in tiers: {list(self.tiers.keys())}"
+                f"default_option '{self.default_option}' not in options: "
+                f"{list(self.options.keys())}"
             )
         return self
-
-    def assert_tier_exists(self, tier_name: str) -> None:
-        if tier_name not in self.tiers:
-            raise UnknownResourceTierError(tier_name)
 
 
 class SpawnRoleOptions(BaseModel):
@@ -90,7 +104,23 @@ class SpawnRoleOptions(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    resource_tier_options: ResourceTierOptions
+    resource_categories: dict[str, ResourceCategory]
+
+    def assert_resource_option_exists(self, category_name: str, option_name: str) -> None:
+        if category_name not in self.resource_categories:
+            raise UnknownResourceCategoryError(category_name)
+        if option_name not in self.resource_categories[category_name].options:
+            raise UnknownResourceOptionError(category_name, option_name)
+
+    def resolve_resource_selections(self, resource_selections: dict[str, str]) -> dict[str, str]:
+        """The option of every category: the selected one, or the default without a value.
+
+        Values for categories the catalog no longer has are dropped.
+        """
+        return {
+            name: resource_selections.get(name, category.default_option)
+            for name, category in self.resource_categories.items()
+        }
 
 
 class ImageTagInfo(BaseModel):
@@ -160,17 +190,20 @@ class InfrastructureCatalogOptions(BaseModel):
             image_selection.family, image_selection.tag
         )
 
-    def assert_resource_tier_exists(self, spawn_role: SpawnRole, tier_name: str) -> None:
+    def get_spawn_role_options(self, spawn_role: SpawnRole) -> SpawnRoleOptions:
         if spawn_role not in self.spawn_role_options:
             raise UnknownSpawnRoleError(spawn_role)
-        self.spawn_role_options[spawn_role].resource_tier_options.assert_tier_exists(tier_name)
+        return self.spawn_role_options[spawn_role]
 
     def find_unavailable(
         self,
         image: ImageSelection | PartialImageSelection,
         spawn_role_selections: dict[SpawnRole, SpawnRoleSelection],
     ) -> list[UnavailableSelection]:
-        """List what is missing from the catalog; a tag is only checked if its family exists."""
+        """List what is missing from the catalog; a tag is only checked if its family exists.
+
+        Values for categories the catalog no longer has are ignored, not reported.
+        """
         images = self.image_family_options
         unavailable = []
         if _fails(lambda: images.assert_family_and_tag_exists(image.family, tag=None)):
@@ -180,11 +213,17 @@ class InfrastructureCatalogOptions(BaseModel):
         ):
             unavailable.append(UnavailableSelection(kind="image_tag", name=image.tag))
         for role, selection in spawn_role_selections.items():
-            tier = selection.resource_tier_name
-            if _fails(lambda: self.assert_resource_tier_exists(role, tier)):
-                unavailable.append(
-                    UnavailableSelection(kind="resource_tier", name=tier, spawn_role=role)
-                )
+            role_options = self.spawn_role_options.get(role)
+            if role_options is None:
+                continue
+            for category, option in selection.resource_selections.items():
+                known_category = role_options.resource_categories.get(category)
+                if known_category is not None and option not in known_category.options:
+                    unavailable.append(
+                        UnavailableSelection(
+                            kind="resource_option", name=option, spawn_role=role, category=category
+                        )
+                    )
         return unavailable
 
     def get_default_image_selection(self) -> ImageSelection:
@@ -193,14 +232,4 @@ class InfrastructureCatalogOptions(BaseModel):
             tag=self.image_family_options.families[
                 self.image_family_options.default_family
             ].default_tag,
-        )
-
-    def get_default_spawn_selection(self, spawn_role: SpawnRole) -> SpawnSelection:
-        if spawn_role not in self.spawn_role_options:
-            raise UnknownSpawnRoleError(spawn_role)
-        role_options = self.spawn_role_options[spawn_role]
-        return SpawnSelection(
-            spawn_role=spawn_role,
-            image=self.get_default_image_selection(),
-            resource_tier_name=role_options.resource_tier_options.default_tier,
         )

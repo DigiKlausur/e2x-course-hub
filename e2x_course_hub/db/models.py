@@ -73,7 +73,7 @@ class TermRow(Base):
     # When the join link stops working; empty means it works until turned off.
     join_token_expires_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
 
-    spawn_configs: Mapped[List["TermSpawnConfigRow"]] = relationship(
+    resource_selections: Mapped[List["TermResourceSelectionRow"]] = relationship(
         back_populates="term",
         cascade="all, delete-orphan",
     )
@@ -89,8 +89,13 @@ class TermRow(Base):
     )
 
 
-class TermSpawnConfigRow(Base):
-    __tablename__ = "term_spawn_configs"
+class TermResourceSelectionRow(Base):
+    """The option a term selected in one resource category for one spawn role.
+
+    A category without a row uses its default option.
+    """
+
+    __tablename__ = "term_resource_selections"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
@@ -98,14 +103,17 @@ class TermSpawnConfigRow(Base):
 
     spawn_role: Mapped[SpawnRole]
 
-    resource: Mapped[str]
+    category: Mapped[str]
 
-    term: Mapped["TermRow"] = relationship(back_populates="spawn_configs")
+    option: Mapped[str]
+
+    term: Mapped["TermRow"] = relationship(back_populates="resource_selections")
 
     __table_args__ = (
         UniqueConstraint(
             "term_row_id",
             "spawn_role",
-            name="uq_term_spawn_role",
+            "category",
+            name="uq_term_role_category",
         ),
     )

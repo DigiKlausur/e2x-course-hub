@@ -30,7 +30,6 @@ from ..schema.selection import (
     ImageSelection,
     PartialImageSelection,
     SpawnRoleSelection,
-    SpawnSelection,
 )
 from ..schema.types import SpawnRole
 from .course_permissions import COURSE_ROLE_PERMISSIONS, CoursePermission
@@ -74,11 +73,9 @@ class CourseAPI(BaseAPI):
                 image=catalog.get_default_image_selection(),
                 spawn_role_selections={
                     role: SpawnRoleSelection(
-                        resource_tier_name=catalog.get_default_spawn_selection(
-                            role
-                        ).resource_tier_name
+                        resource_selections=role_options.resolve_resource_selections({})
                     )
-                    for role in SpawnRole
+                    for role, role_options in catalog.spawn_role_options.items()
                 },
             )
         family = catalog.image_family_options.families.get(latest.image.family)
@@ -358,54 +355,32 @@ class CourseAPI(BaseAPI):
         term.image = resolved_image_selection
         self.course_repository.update_course(course_id, course, session=session)
 
-    @require_permission(CoursePermission.TERM_VIEW)
-    def get_term_spawn_selections(
-        self, user: UserLike, course_id: str, term_id: str, session: Optional[Session] = None
-    ) -> dict[SpawnRole, SpawnSelection]:
-        """Retrieve the spawn selections for the specified term.
-
-        Args:
-            user: The user requesting the term spawn selections
-            course_id: The course ID
-            term_id: The term ID
-        Returns:
-            A dictionary mapping spawn roles to their respective SpawnSelection objects for the term
-        """
-        _, term = self._get_course_and_term(course_id, term_id, session=session)
-        spawn_selections = {}
-        for spawn_role in SpawnRole:
-            term_selection = term.get_spawn_selection(spawn_role)
-            default_selection = self.infrastructure_options.get_default_spawn_selection(spawn_role)
-            spawn_selections[spawn_role] = term_selection.with_fallback(default_selection)
-        return spawn_selections
-
     @require_permission(CoursePermission.TERM_SELECT_RESOURCES)
     def set_term_resources(
         self,
         user: UserLike,
         course_id: str,
         term_id: str,
-        resources_selection: dict[SpawnRole, str],
+        resource_selections: dict[SpawnRole, dict[str, str]],
         session: Optional[Session] = None,
     ):
-        """Set the resource tier for the specified term.
+        """Set resource options for the specified term; categories not given stay as they are.
 
         Args:
             user: The user setting the term resources
             course_id: The course ID
             term_id: The term ID
-            resources_selection: The resource selection object containing the new resource tier
-                information
+            resource_selections: Per spawn role, the category name -> option name to set
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
-        for spawn_role, tier_name in resources_selection.items():
-            current_selection = term.spawn_role_selections[spawn_role]
-            if current_selection.resource_tier_name == tier_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
-
+        for spawn_role, changes in resource_selections.items():
+            current = term.get_spawn_role_selection(spawn_role).resource_selections
+            role_options = self.infrastructure_options.get_spawn_role_options(spawn_role)
+            for category_name, option_name in changes.items():
+                if current.get(category_name) != option_name:
+                    role_options.assert_resource_option_exists(category_name, option_name)
             term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name
+                resource_selections={**current, **changes}
             )
         self.course_repository.update_course(course_id, course, session=session)
 

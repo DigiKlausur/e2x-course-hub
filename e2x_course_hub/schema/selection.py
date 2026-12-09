@@ -20,7 +20,7 @@ class PartialImageSelection(BaseModel):
 
 
 class SpawnSelection(BaseModel):
-    """A selection of spawn options, including spawn role, image selection and resource tier."""
+    """A selection of spawn options, including spawn role, image selection and resources."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     spawn_role: SpawnRole
@@ -28,29 +28,21 @@ class SpawnSelection(BaseModel):
     # spawning the grader environment). Never stored in course/term config.
     course_readonly: bool = False
     image: ImageSelection
-    resource_tier_name: str
-
-    def with_fallback(self, fallback: "SpawnSelection") -> "SpawnSelection":
-        """
-        Create a new SpawnSelection with fallback values for any missing fields.
-        Args:
-            fallback (SpawnSelection): The fallback SpawnSelection to use for missing values.
-        Returns:
-            SpawnSelection: A new SpawnSelection with fallback values applied.
-        """
-        return SpawnSelection(
-            spawn_role=self.spawn_role,
-            course_readonly=self.course_readonly,
-            image=self.image or fallback.image,
-            resource_tier_name=self.resource_tier_name or fallback.resource_tier_name,
-        )
+    resource_selections: dict[str, str] = Field(
+        default_factory=dict,
+        description="Category name -> option name, as stored for the term. A category "
+        "without a value uses its default; values of unknown categories are ignored.",
+    )
 
 
 class SpawnRoleSelection(BaseModel):
     """A selection of spawn options for a specific spawn role"""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    resource_tier_name: str
+    resource_selections: dict[str, str] = Field(
+        default_factory=dict,
+        description="Category name -> option name. A category without a value uses its default.",
+    )
 
 
 class CourseReference(BaseModel):

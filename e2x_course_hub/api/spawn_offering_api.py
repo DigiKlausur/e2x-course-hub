@@ -5,7 +5,7 @@ from e2x_hub_rbac.auth import UserLike
 
 from ..contract.providers import SpawnOfferingProvider
 from ..db.repository import CourseRepository
-from ..schema.selection import CourseReference, SpawnOffering, SpawnSelection
+from ..schema.selection import CourseReference, SpawnOffering
 from .spawn_permissions import (
     PERMISSION_TO_SPAWN,
     SPAWN_ROLE_PERMISSIONS,
@@ -38,15 +38,10 @@ class SpawnOfferingAPI(BaseAPI, SpawnOfferingProvider):
                         and not term.is_student_access_open(now)
                     ):
                         continue  # Students may only spawn within the access period
-                    image = term.image
-
-                    spawn_selection = SpawnSelection(
-                        spawn_role=spawn_role,
-                        course_readonly=course_readonly,
-                        image=image,
-                        resource_tier_name=term.spawn_role_selections[
-                            spawn_role
-                        ].resource_tier_name,
+                    # Stored values only: the provider uses each category's default
+                    # for a missing value.
+                    spawn_selection = term.get_spawn_selection(spawn_role).model_copy(
+                        update={"course_readonly": course_readonly}
                     )
                     spawn_offerings.append(
                         SpawnOffering(

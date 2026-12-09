@@ -82,15 +82,15 @@ class TermConfig(StudentAccessPeriod):
         "Empty for terms created before this was recorded.",
     )
 
-    def get_resource_selections(self) -> dict[SpawnRole, str]:
-        return {role: sel.resource_tier_name for role, sel in self.spawn_role_selections.items()}
+    def get_spawn_role_selection(self, spawn_role: SpawnRole) -> SpawnRoleSelection:
+        """The term's selection for the role; empty (all category defaults) without one."""
+        return self.spawn_role_selections.get(spawn_role, SpawnRoleSelection())
 
     def get_spawn_selection(self, spawn_role: SpawnRole) -> SpawnSelection:
-        selection = self.spawn_role_selections[spawn_role]
         return SpawnSelection(
             spawn_role=spawn_role,
             image=self.image,
-            resource_tier_name=selection.resource_tier_name,
+            resource_selections=self.get_spawn_role_selection(spawn_role).resource_selections,
         )
 
 

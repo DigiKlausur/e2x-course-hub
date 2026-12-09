@@ -832,20 +832,20 @@
         }
       }
     },
-    "/v1/catalogs/resource-tiers": {
+    "/v1/catalogs/resource-categories": {
       "get": {
         "tags": [
           "Infrastructure"
         ],
         "summary": "List Resources",
-        "operationId": "list_resources_v1_catalogs_resource_tiers_get",
+        "operationId": "list_resources_v1_catalogs_resource_categories_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResourceTiersResponse"
+                  "$ref": "#/components/schemas/ResourceCategoriesResponse"
                 }
               }
             }
@@ -1899,15 +1899,19 @@
           "image": {
             "$ref": "#/components/schemas/PartialImageSelection"
           },
-          "resources": {
+          "resource_selections": {
             "additionalProperties": {
-              "type": "string"
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
             },
             "propertyNames": {
               "$ref": "#/components/schemas/SpawnRole"
             },
             "type": "object",
-            "title": "Resources",
+            "title": "Resource Selections",
+            "description": "Per spawn role: category name -> option name, for every category in the catalog. A category the term has no value for shows its default.",
             "default": {}
           },
           "unavailable": {
@@ -1938,11 +1942,14 @@
               }
             ]
           },
-          "resources": {
+          "resource_selections": {
             "anyOf": [
               {
                 "additionalProperties": {
-                  "type": "string"
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
                 },
                 "propertyNames": {
                   "$ref": "#/components/schemas/SpawnRole"
@@ -1953,7 +1960,8 @@
                 "type": "null"
               }
             ],
-            "title": "Resources"
+            "title": "Resource Selections",
+            "description": "Per spawn role: category name -> option name. Only the categories given are changed."
           }
         },
         "type": "object",
@@ -2251,7 +2259,69 @@
         "title": "PartialImageSelection",
         "description": "A partial selection of an image family and an optional tag."
       },
-      "ResourceTierOption": {
+      "ResourceCategoriesResponse": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/CatalogActions"
+          },
+          "catalog": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/ResourceCategory"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SpawnRole"
+            },
+            "type": "object",
+            "title": "Catalog"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actions",
+          "catalog"
+        ],
+        "title": "ResourceCategoriesResponse"
+      },
+      "ResourceCategory": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          },
+          "default_option": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Default Option"
+          },
+          "options": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ResourceOption"
+            },
+            "type": "object",
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "description",
+          "default_option",
+          "options"
+        ],
+        "title": "ResourceCategory",
+        "description": "One independent resource choice of a spawn role, e.g. the resource tier or the GPU.\n\nA term without a value for the category uses its default option, so the default\nshould be the safe choice (e.g. \"No GPU\")."
+      },
+      "ResourceOption": {
         "properties": {
           "display_name": {
             "type": "string",
@@ -2295,55 +2365,8 @@
           "display_name",
           "description"
         ],
-        "title": "ResourceTierOption",
-        "description": "A resource tier option for a specific spawn role."
-      },
-      "ResourceTierOptions": {
-        "properties": {
-          "default_tier": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Default Tier"
-          },
-          "tiers": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ResourceTierOption"
-            },
-            "type": "object",
-            "title": "Tiers"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "default_tier",
-          "tiers"
-        ],
-        "title": "ResourceTierOptions",
-        "description": "A collection of resource tier options for a specific spawn role."
-      },
-      "ResourceTiersResponse": {
-        "properties": {
-          "actions": {
-            "$ref": "#/components/schemas/CatalogActions"
-          },
-          "catalog": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ResourceTierOptions"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Catalog"
-          }
-        },
-        "type": "object",
-        "required": [
-          "actions",
-          "catalog"
-        ],
-        "title": "ResourceTiersResponse"
+        "title": "ResourceOption",
+        "description": "An option of a resource category, e.g. a resource tier or a GPU model."
       },
       "RoleActionsResponse": {
         "properties": {
@@ -2394,16 +2417,17 @@
       },
       "SpawnRoleSelection": {
         "properties": {
-          "resource_tier_name": {
-            "type": "string",
-            "title": "Resource Tier Name"
+          "resource_selections": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Resource Selections",
+            "description": "Category name -> option name. A category without a value uses its default."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "resource_tier_name"
-        ],
         "title": "SpawnRoleSelection",
         "description": "A selection of spawn options for a specific spawn role"
       },
@@ -2826,7 +2850,7 @@
             "enum": [
               "image_family",
               "image_tag",
-              "resource_tier"
+              "resource_option"
             ],
             "title": "Kind"
           },
@@ -2843,7 +2867,19 @@
                 "type": "null"
               }
             ],
-            "description": "Set for resource tiers."
+            "description": "Set for resource options."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "Set for resource options."
           }
         },
         "type": "object",
@@ -2852,7 +2888,7 @@
           "name"
         ],
         "title": "UnavailableSelection",
-        "description": "A selected image family, image tag or resource tier that is not in the catalog."
+        "description": "A selected image family, image tag or resource option that is not in the catalog."
       },
       "UserResponse": {
         "properties": {

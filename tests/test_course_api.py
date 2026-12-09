@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from conftest import SELECTIONS, StubCatalogProvider, make_course, make_term
+import pytest
+from conftest import IMAGE, SELECTIONS, StubCatalogProvider, make_course, make_term
 
 from e2x_course_hub.api.course_api import CourseAPI
+from e2x_course_hub.schema.catalog import UnknownResourceOptionError
 from e2x_course_hub.schema.course import StudentAccessPeriod, TermConfig
 from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
@@ -22,9 +24,14 @@ def _term(tag: str, student_tier: str) -> TermConfig:
         image=ImageSelection(family="python", tag=tag),
         spawn_role_selections={
             **SELECTIONS,
-            SpawnRole.STUDENT: SpawnRoleSelection(resource_tier_name=student_tier),
+            SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": student_tier}),
         },
     )
+
+
+def _student_resources(repository, term_id: str) -> dict[str, str]:
+    term = repository.get_term("c1", term_id)
+    return term.get_spawn_role_selection(SpawnRole.STUDENT).resource_selections
 
 
 def test_first_term_of_a_course_gets_the_catalog_defaults(repository):
@@ -44,7 +51,7 @@ def test_new_term_copies_the_latest_term_but_gets_the_default_tag(repository):
     term = _course_api(repository).add_term(OWNER, "c1", "new")
 
     assert term.image == ImageSelection(family="python", tag="2026-09")
-    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_tier_name == "medium"
+    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_selections == {"tier": "medium"}
 
 
 def test_new_term_copies_a_value_the_catalog_no_longer_offers(repository):
@@ -53,7 +60,41 @@ def test_new_term_copies_a_value_the_catalog_no_longer_offers(repository):
 
     term = _course_api(repository).add_term(OWNER, "c1", "new")
 
-    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_tier_name == "retired"
+    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_selections == {"tier": "retired"}
+
+
+def test_set_term_resources_changes_only_the_given_categories(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "t1", make_term())
+
+    _course_api(repository).set_term_resources(
+        OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": "l40s"}}
+    )
+
+    stored = repository.get_term("c1", "t1")
+    assert _student_resources(repository, "t1") == {"tier": "small", "gpu": "l40s"}
+    assert stored.spawn_role_selections[SpawnRole.GRADER] == SELECTIONS[SpawnRole.GRADER]
+
+
+def test_set_term_resources_on_a_term_without_stored_values(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "t1", TermConfig(image=IMAGE, spawn_role_selections={}))
+
+    _course_api(repository).set_term_resources(
+        OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": "l40s"}}
+    )
+
+    assert _student_resources(repository, "t1") == {"gpu": "l40s"}
+
+
+def test_set_term_resources_rejects_an_unknown_option(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "t1", make_term())
+
+    with pytest.raises(UnknownResourceOptionError):
+        _course_api(repository).set_term_resources(
+            OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": "h100"}}
+        )
 
 
 def test_latest_term_counts_terms_without_creation_date_as_oldest():

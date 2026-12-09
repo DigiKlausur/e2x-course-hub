@@ -75,8 +75,10 @@ async def patch_term_environment(
 ) -> Environment:
     if update.image is not None:
         course_api.set_term_image(user, course_id, term_id, update.image, session=session)
-    if update.resources is not None:
-        course_api.set_term_resources(user, course_id, term_id, update.resources, session=session)
+    if update.resource_selections is not None:
+        course_api.set_term_resources(
+            user, course_id, term_id, update.resource_selections, session=session
+        )
     return term_assembler.environment(
         course_api.get_term(user=user, course_id=course_id, term_id=term_id, session=session)
     )

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ...schema.catalog import UnavailableSelection
 from ...schema.selection import PartialImageSelection
@@ -9,7 +9,11 @@ class Environment(BaseModel):
     """Response body containing the environment configuration of a term."""
 
     image: PartialImageSelection
-    resources: dict[SpawnRole, str] = {}
+    resource_selections: dict[SpawnRole, dict[str, str]] = Field(
+        default={},
+        description="Per spawn role: category name -> option name, for every category "
+        "in the catalog. A category the term has no value for shows its default.",
+    )
     unavailable: list[UnavailableSelection] = []
 
 
@@ -20,4 +24,8 @@ class EnvironmentUpdate(BaseModel):
     """
 
     image: PartialImageSelection | None = None
-    resources: dict[SpawnRole, str] | None = None
+    resource_selections: dict[SpawnRole, dict[str, str]] | None = Field(
+        default=None,
+        description="Per spawn role: category name -> option name. Only the categories "
+        "given are changed.",
+    )

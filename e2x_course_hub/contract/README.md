@@ -7,7 +7,7 @@ Spawner that launches user containers).
 
 |               | Course hub                                                        | Spawner                                          |
 |---------------|-------------------------------------------------------------------|--------------------------------------------------|
-| Knows         | courses, terms, users, roles (via `e2x_hub_rbac`), permissions, and the selection configured per course/term | what can actually be run: image families/tags, resource tiers |
+| Knows         | courses, terms, users, roles (via `e2x_hub_rbac`), permissions, and the selection configured per course/term | what can actually be run: image families/tags, resource categories and their options |
 | Implements    | `SpawnOfferingProvider`                                           | `InfrastructureCatalogProvider`                  |
 | Consumes      | `InfrastructureCatalogProvider`                                   | `SpawnOfferingProvider`                          |
 | Never does    | translates a selection to hardware                                | decides who is allowed to do what                |
@@ -19,7 +19,7 @@ spawner owns the runtime.** They meet only through this contract.
 
 | Decision                                             | Made by                                    | When                 |
 |------------------------------------------------------|--------------------------------------------|----------------------|
-| Which image / tier a course/term uses                | A course manager (like instructor, owner, TA), via the course hub (gated by permission) | Course configuration |
+| Which image / resource options a term uses           | A course manager (like instructor, owner, TA), via the course hub (gated by permission) | Course configuration |
 | Which courses/terms a user may launch, and their role| The course hub (via `e2x_hub_rbac`)        | Spawn time           |
 | Which course/term to launch                          | The user                                   | Spawn time           |
 | How a selection becomes a running container          | The spawner (catalog + translation)        | Spawn time           |
@@ -68,7 +68,8 @@ from e2x_course_hub.contract import (
 ## The catalog — what *can* be run
 
 "Option" in this package means **an available value** (a menu item): an
-`ImageFamilyOption` is a family that exists, a `ResourceTierOption` is a tier that exists.
+`ImageFamilyOption` is a family that exists, a `ResourceOption` is a value a resource
+category offers.
 
 ```text
 InfrastructureCatalogOptions
@@ -79,16 +80,20 @@ InfrastructureCatalogOptions
 │       ├── default_tag: str
 │       └── tags: {tag → ImageTagInfo(status, message?)}
 └── spawn_role_options: {SpawnRole → SpawnRoleOptions}   # SpawnRole: student, grader
-    └── resource_tier_options
-        ├── default_tier: str
-        └── tiers: {name → ResourceTierOption(display_name, description, warning?, metadata?)}
+    └── resource_categories: {name → ResourceCategory}
+        ├── display_name, description
+        ├── default_option: str
+        └── options: {name → ResourceOption(display_name, description, warning?, metadata?)}
 ```
+
+A resource category is one independent choice per spawn role, such as the resource tier
+(Small / Medium / Large) or the GPU. A term picks one option per category.
 
 Everything else a spawn needs (environment variables, mounts, …) is decided by the
 provider per spawn role; the course hub never sees it.
 
 `SpawnRole` only has two values — `student` and `grader` — because it's a configuration
-axis: the set of environments a course/term admin can pick an image/tier for.
+axis: the set of environments a term admin can pick resource options for.
 Read-only access to the grader environment (e.g. for observers) is not a third
 environment; it's the `grader` environment spawned with `SpawnSelection.course_readonly`
 set. See `SpawnSelection` below.
@@ -105,7 +110,7 @@ Guarantees, enforced at construction time:
 | Type             | Meaning                                                                                  |
 |------------------|------------------------------------------------------------------------------------------|
 | `ImageSelection` | An image family + optional tag                                                            |
-| `SpawnSelection` | The selection configured for a course/term: role + image / tier, plus `course_readonly` (whether the course directory is mounted read-only for this spawn — never configured, always derived from the user's permission at spawn time). A field left `None` means "not configured → catalog default" |
+| `SpawnSelection` | The selection configured for a term: role + image + `resource_selections` (category name → option name), plus `course_readonly` (whether the course directory is mounted read-only for this spawn — never configured, always derived from the user's permission at spawn time) |
 | `CourseReference`  | Where: course + term (+ display name / description)                                       |
 | `SpawnOffering`  | A course/term the user may launch, carrying their role in it and its configured selection. The unit returned by `get_spawn_offerings()` |
 
@@ -113,7 +118,19 @@ Guarantees, enforced at construction time:
 > user is a student in one course, a grader in another). It is **authoritative** — the
 > spawner must never present it as user-selectable or accept a user-supplied role. The
 > configured selection is authoritative too: the user chooses the course/term, not the
-> image/tier.
+> image or resources.
+
+`SpawnSelection.resource_selections` carries only what the hub stored for the term. The
+provider owns the catalog, so it completes the selection at spawn time:
+
+- **A category without a value uses its `default_option`.** A category the provider adds
+  later has no value in existing terms, so each default must be the safe choice
+  (e.g. "No GPU").
+- **A value for a category the catalog no longer has is ignored.**
+- A value whose option no longer exists is the provider's "unavailable" case, as for a
+  retired image tag.
+
+`SpawnRoleOptions.resolve_resource_selections` does the first two.
 
 ## Errors
 
@@ -125,12 +142,13 @@ There are exactly two failure classes:
 2. **Invalid selection** → a `CatalogError` subclass at  `assert_*` time.
    All of them are also `ValueError`s, and all are catchable as `CatalogError`:
 
-| Exception                  | Raised when                                     |
-|----------------------------|-------------------------------------------------|
-| `UnknownSpawnRoleError`    | the selection's role has no entry in the catalog |
-| `UnknownImageFamilyError`  | the image family doesn't exist                  |
-| `UnknownImageTagError`     | the tag doesn't exist for that family           |
-| `UnknownResourceTierError` | the tier doesn't exist for that role            |
+| Exception                      | Raised when                                      |
+|--------------------------------|--------------------------------------------------|
+| `UnknownSpawnRoleError`        | the selection's role has no entry in the catalog |
+| `UnknownImageFamilyError`      | the image family doesn't exist                   |
+| `UnknownImageTagError`         | the tag doesn't exist for that family            |
+| `UnknownResourceCategoryError` | the category doesn't exist for that role         |
+| `UnknownResourceOptionError`   | the option doesn't exist in that category        |
 
 ## `UserLike`
 

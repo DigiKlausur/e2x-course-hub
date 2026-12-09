@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from ...schema.catalog import ImageFamilyOptions, ResourceTierOptions
+from ...schema.catalog import ImageFamilyOptions, ResourceCategory
 from ...schema.types import SpawnRole
 from ..actions import CatalogActions
 
@@ -10,6 +10,6 @@ class ImageCatalogResponse(BaseModel):
     catalog: ImageFamilyOptions
 
 
-class ResourceTiersResponse(BaseModel):
+class ResourceCategoriesResponse(BaseModel):
     actions: CatalogActions
-    catalog: dict[SpawnRole, ResourceTierOptions]
+    catalog: dict[SpawnRole, dict[str, ResourceCategory]]

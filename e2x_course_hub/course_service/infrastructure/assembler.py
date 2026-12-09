@@ -1,9 +1,9 @@
 from e2x_hub_rbac.auth import PermissionChecker
 
-from ...schema.catalog import ImageFamilyOptions, ResourceTierOptions
+from ...schema.catalog import ImageFamilyOptions, ResourceCategory
 from ...schema.types import SpawnRole
 from ..actions import LmsActions, lms_actions, user_can
-from .schemas import ImageCatalogResponse, ResourceTiersResponse
+from .schemas import ImageCatalogResponse, ResourceCategoriesResponse
 
 
 class InfrastructureAssembler:
@@ -18,9 +18,9 @@ class InfrastructureAssembler:
             actions=self._lms_actions().catalogs.images, catalog=image_catalog
         )
 
-    def resource_tiers(
-        self, resource_tiers: dict[SpawnRole, ResourceTierOptions]
-    ) -> ResourceTiersResponse:
-        return ResourceTiersResponse(
-            actions=self._lms_actions().catalogs.resources, catalog=resource_tiers
+    def resource_categories(
+        self, resource_categories: dict[SpawnRole, dict[str, ResourceCategory]]
+    ) -> ResourceCategoriesResponse:
+        return ResourceCategoriesResponse(
+            actions=self._lms_actions().catalogs.resources, catalog=resource_categories
         )

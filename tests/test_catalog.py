@@ -27,12 +27,31 @@ def test_find_unavailable_reports_a_missing_tag():
     ]
 
 
-def test_find_unavailable_reports_a_missing_tier_with_its_role():
+def test_find_unavailable_reports_a_missing_option_with_its_role_and_category():
     selections = {
         **SELECTIONS,
-        SpawnRole.STUDENT: SpawnRoleSelection(resource_tier_name="large"),
+        SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": "large"}),
     }
 
     assert CATALOG.find_unavailable(PartialImageSelection(family="python"), selections) == [
-        UnavailableSelection(kind="resource_tier", name="large", spawn_role=SpawnRole.STUDENT),
+        UnavailableSelection(
+            kind="resource_option", name="large", spawn_role=SpawnRole.STUDENT, category="tier"
+        ),
     ]
+
+
+def test_find_unavailable_ignores_values_of_removed_categories():
+    selections = {
+        **SELECTIONS,
+        SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"fpga": "big"}),
+    }
+
+    assert CATALOG.find_unavailable(PartialImageSelection(family="python"), selections) == []
+
+
+def test_resolve_resource_selections_uses_defaults_and_drops_removed_categories():
+    role_options = CATALOG.get_spawn_role_options(SpawnRole.STUDENT)
+
+    resolved = role_options.resolve_resource_selections({"tier": "medium", "fpga": "big"})
+
+    assert resolved == {"tier": "medium", "gpu": "none"}

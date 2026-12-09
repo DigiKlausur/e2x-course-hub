@@ -15,9 +15,13 @@ from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
 
 IMAGE = ImageSelection(family="python", tag="latest")
-SELECTIONS = {role: SpawnRoleSelection(resource_tier_name="small") for role in SpawnRole}
+SELECTIONS = {
+    role: SpawnRoleSelection(resource_selections={"tier": "small", "gpu": "none"})
+    for role in SpawnRole
+}
 
-# Matches `SELECTIONS`; "2026-09" is the default over an older tag, "small" over "medium".
+# Matches `SELECTIONS`, which holds every default: "2026-09" over an older tag,
+# "small" over "medium" and "none" over "l40s".
 CATALOG = InfrastructureCatalogOptions.model_validate(
     {
         "image_family_options": {
@@ -33,11 +37,24 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
         },
         "spawn_role_options": {
             role: {
-                "resource_tier_options": {
-                    "default_tier": "small",
-                    "tiers": {
-                        "small": {"display_name": "Small", "description": "Small"},
-                        "medium": {"display_name": "Medium", "description": "Medium"},
+                "resource_categories": {
+                    "tier": {
+                        "display_name": "Resources",
+                        "description": "CPU and memory",
+                        "default_option": "small",
+                        "options": {
+                            "small": {"display_name": "Small", "description": "Small"},
+                            "medium": {"display_name": "Medium", "description": "Medium"},
+                        },
+                    },
+                    "gpu": {
+                        "display_name": "GPU",
+                        "description": "Graphics card",
+                        "default_option": "none",
+                        "options": {
+                            "none": {"display_name": "No GPU", "description": "No GPU"},
+                            "l40s": {"display_name": "L40S", "description": "L40S"},
+                        },
                     },
                 },
             }

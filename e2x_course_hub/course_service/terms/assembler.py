@@ -27,12 +27,17 @@ class TermAssembler:
         Args:
             term_config (TermConfig): The configuration of the term, including selected environment.
         Returns:
-            EnvironmentSelection: The assembled environment selection containing image and
-                resources.
+            Environment: The image and, per spawn role, the option of every resource
+                category in the catalog (the category default where the term has no value).
         """
         return Environment(
             image=term_config.image.model_dump(),
-            resources=term_config.get_resource_selections(),
+            resource_selections={
+                role: role_options.resolve_resource_selections(
+                    term_config.get_spawn_role_selection(role).resource_selections
+                )
+                for role, role_options in self.catalog.spawn_role_options.items()
+            },
             unavailable=self._unavailable(term_config),
         )
 

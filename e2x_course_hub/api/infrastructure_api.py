@@ -6,7 +6,7 @@ from ..contract.providers import InfrastructureCatalogProvider
 from ..schema.catalog import (
     ImageFamilyOptions,
     InfrastructureCatalogOptions,
-    ResourceTierOptions,
+    ResourceCategory,
 )
 from ..schema.types import SpawnRole
 from .infrastructure_permissions import INFRASTRUCTURE_ROLE_PERMISSIONS, InfrastructurePermission
@@ -26,10 +26,8 @@ class InfrastructureAPI(BaseAPI):
         return self.infrastructure_options.image_family_options
 
     @require_permission(InfrastructurePermission.LMS_VIEW_RESOURCE_CATALOG)
-    def list_resources(self, user: UserLike) -> dict[SpawnRole, ResourceTierOptions]:
+    def list_resources(self, user: UserLike) -> dict[SpawnRole, dict[str, ResourceCategory]]:
         return {
-            spawn_role: self.infrastructure_options.spawn_role_options[
-                spawn_role
-            ].resource_tier_options
-            for spawn_role in SpawnRole
+            spawn_role: role_options.resource_categories
+            for spawn_role, role_options in self.infrastructure_options.spawn_role_options.items()
         }
