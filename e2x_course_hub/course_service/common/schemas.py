@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field
 
-from ...schema.catalog import UnavailableSelection
+from ...schema.catalog import UnavailableSelection, WorkspacePreset
 from ...schema.selection import PartialImageSelection
 from ...schema.types import SpawnRole
+from ...schema.workspace_setup import PresetDifference, WorkspaceSetupStatus
 
 
 class Environment(BaseModel):
@@ -15,6 +16,19 @@ class Environment(BaseModel):
         "in the catalog. A category the term has no value for shows its default.",
     )
     unavailable: list[UnavailableSelection] = []
+    preset_name: str | None = Field(
+        default=None, description="The workspace preset the setup is based on, if any."
+    )
+    preset: WorkspacePreset | None = Field(
+        default=None,
+        description="The preset as it was when picked, so its name and purpose show even "
+        "if the provider has changed or removed it since.",
+    )
+    status: WorkspaceSetupStatus = WorkspaceSetupStatus.CUSTOM
+    preset_differences: list[PresetDifference] = Field(
+        default=[],
+        description="Where the provider's current preset differs from the one picked.",
+    )
 
 
 class EnvironmentUpdate(BaseModel):

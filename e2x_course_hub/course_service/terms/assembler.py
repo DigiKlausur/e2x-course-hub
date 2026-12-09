@@ -2,6 +2,7 @@ from e2x_hub_rbac.auth import PermissionChecker
 
 from ...schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from ...schema.course import StudentAccessPeriod, TermConfig
+from ...schema.workspace_setup import compare_with_preset
 from ..actions import TermActions, term_actions, user_can
 from ..common.schemas import Environment
 from .schemas import TermDetailResponse, TermSummaryResponse
@@ -30,8 +31,13 @@ class TermAssembler:
             Environment: The image and, per spawn role, the option of every resource
                 category in the catalog (the category default where the term has no value).
         """
+        status, differences = compare_with_preset(self.catalog, term_config)
         return Environment(
             image=term_config.image.model_dump(),
+            preset_name=term_config.preset_name,
+            preset=term_config.preset_snapshot,
+            status=status,
+            preset_differences=differences,
             resource_selections={
                 role: role_options.resolve_resource_selections(
                     term_config.get_spawn_role_selection(role).resource_selections

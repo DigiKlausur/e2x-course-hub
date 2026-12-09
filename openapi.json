@@ -1954,6 +1954,42 @@
             "type": "array",
             "title": "Unavailable",
             "default": []
+          },
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "The workspace preset the setup is based on, if any."
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspacePreset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The preset as it was when picked, so its name and purpose show even if the provider has changed or removed it since."
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkspaceSetupStatus",
+            "default": "custom"
+          },
+          "preset_differences": {
+            "items": {
+              "$ref": "#/components/schemas/PresetDifference"
+            },
+            "type": "array",
+            "title": "Preset Differences",
+            "description": "Where the provider's current preset differs from the one picked.",
+            "default": []
           }
         },
         "type": "object",
@@ -2303,6 +2339,68 @@
         ],
         "title": "PartialImageSelection",
         "description": "A partial selection of an image family and an optional tag."
+      },
+      "PresetDifference": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image_family",
+              "image_tag",
+              "resource_option"
+            ],
+            "title": "Kind"
+          },
+          "spawn_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpawnRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "snapshot_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Value"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "PresetDifference",
+        "description": "A value in which the provider's current preset differs from the term's snapshot."
       },
       "ResourceCategoriesResponse": {
         "properties": {
@@ -3069,6 +3167,18 @@
         ],
         "title": "WorkspacePresetsResponse",
         "description": "The workspace presets, in display order; empty if the provider defines none."
+      },
+      "WorkspaceSetupStatus": {
+        "type": "string",
+        "enum": [
+          "custom",
+          "as_picked",
+          "customized",
+          "older_version",
+          "needs_attention"
+        ],
+        "title": "WorkspaceSetupStatus",
+        "description": "How a term's setup relates to its preset, in order of precedence (last first)."
       }
     }
   }
