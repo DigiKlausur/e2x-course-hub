@@ -1,4 +1,76 @@
-import type { WorkspaceSetupStatus } from "@api/types";
+import type {
+  Environment,
+  EnvironmentUpdate,
+  ImageCatalog,
+  ResourceCatalog,
+  ResourceSelections,
+  SpawnRole,
+  WorkspacePreset,
+  WorkspaceSetupStatus,
+} from "@api/types";
+
+/** The values edited in the advanced view: the image and every category per role. */
+export interface SetupDraft {
+  family: string;
+  tag: string;
+  resources: ResourceSelections;
+}
+
+export function draftFromEnvironment(environment: Environment): SetupDraft {
+  return {
+    family: environment.image.family,
+    tag: environment.image.tag ?? "",
+    resources: environment.resource_selections,
+  };
+}
+
+/** The preset's values, with the family's default tag and the category defaults. */
+export function draftFromPreset(
+  preset: WorkspacePreset,
+  imageCatalog: ImageCatalog,
+  resourceCatalog: ResourceCatalog,
+): SetupDraft {
+  const family = preset.image.family;
+  const resources: ResourceSelections = {};
+  for (const role of Object.keys(resourceCatalog) as SpawnRole[]) {
+    const selected = preset.spawn_role_selections?.[role]?.resource_selections;
+    resources[role] = Object.fromEntries(
+      Object.entries(resourceCatalog[role]).map(([name, category]) => [
+        name,
+        selected?.[name] ?? category.default_option,
+      ]),
+    );
+  }
+  return {
+    family,
+    tag: preset.image.tag ?? imageCatalog.families[family]?.default_tag ?? "",
+    resources,
+  };
+}
+
+/** The update that turns `baseline` into `draft`, holding only what changed. */
+export function draftChanges(
+  draft: SetupDraft,
+  baseline: SetupDraft,
+): EnvironmentUpdate {
+  const update: EnvironmentUpdate = {};
+  if (draft.family !== baseline.family || draft.tag !== baseline.tag) {
+    update.image = { family: draft.family, tag: draft.tag };
+  }
+  const resources: ResourceSelections = {};
+  for (const role of Object.keys(draft.resources) as SpawnRole[]) {
+    const roleOptions = draft.resources[role] ?? {};
+    for (const [category, option] of Object.entries(roleOptions)) {
+      if (baseline.resources[role]?.[category] !== option) {
+        resources[role] = { ...resources[role], [category]: option };
+      }
+    }
+  }
+  if (Object.keys(resources).length > 0) {
+    update.resource_selections = resources;
+  }
+  return update;
+}
 
 /** The badge next to the setup's name; statuses without one show none. */
 export const workspaceSetupBadges: Partial<
@@ -24,7 +96,20 @@ export const workspaceSetupText = {
   dialogDescription:
     "What students and graders get when they start their server: software and computing power.",
   saveError: "Could not save the workspace setup",
+  advanced: "Advanced settings",
+  backToPresets: "Back to standard setups",
+  basedOn: "Based on",
+  changed: "· changed",
+  changesApply: "Changes apply to servers started after saving.",
 };
+
+/** The hint under a value that the provider's current preset sets differently. */
+export function describeCurrentPresetValue(
+  presetName: string,
+  value: string,
+): string {
+  return `Current “${presetName}”: ${value}`;
+}
 
 function countDifferences(count: number): string {
   return count === 1 ? "1 difference" : `${count} differences`;
