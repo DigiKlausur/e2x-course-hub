@@ -44,13 +44,6 @@ export function useCourseMetadata(courseId: string) {
   });
 }
 
-export function useCourseEnvironment(courseId: string) {
-  return useQuery({
-    ...courseQuery(courseId),
-    select: (course) => course.environment,
-  });
-}
-
 export function useTerms(courseId: string) {
   return useQuery(termsQuery(courseId));
 }

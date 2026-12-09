@@ -24,7 +24,6 @@ interface Props {
   resourcesSelection: ResourcesSelection | null | undefined;
   imageCatalog: ImageCatalog | undefined;
   resourceCatalog: ResourceCatalog | undefined;
-  showTag?: boolean;
   /** When false the configuration is shown read-only, with no way to open a dialog. */
   canEdit?: boolean;
   errorMessage?: string;
@@ -42,7 +41,6 @@ export function RuntimeConfigEditor({
   resourcesSelection,
   imageCatalog,
   resourceCatalog,
-  showTag = true,
   canEdit = true,
   errorMessage,
   unavailable = [],
@@ -63,11 +61,9 @@ export function RuntimeConfigEditor({
     : undefined;
 
   let imageName = imageFamily?.display_name ?? imageSelection?.family ?? "—";
-  if (showTag) {
-    const tag = imageSelection?.tag ?? imageFamily?.default_tag;
-    if (tag) {
-      imageName += ` (${tag})`;
-    }
+  const tag = imageSelection?.tag ?? imageFamily?.default_tag;
+  if (tag) {
+    imageName += ` (${tag})`;
   }
 
   const resourceDescription = (tier: typeof studentTier) =>
@@ -145,7 +141,6 @@ export function RuntimeConfigEditor({
           onClose={() => setOpenDialog(null)}
           imageSelection={imageSelection ?? null}
           imageCatalog={imageCatalog}
-          showTag={showTag}
           onConfirm={(sel) => {
             onImageConfirm(sel);
             setOpenDialog(null);

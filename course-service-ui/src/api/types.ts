@@ -59,23 +59,13 @@ export type CourseMetadataUpdate = Schemas["CourseMetadataUpdate"];
 export type CourseActions = Schemas["CourseActions"];
 export type LmsActions = Schemas["LmsActions"];
 
-export type CourseConfig = Omit<
-  Schemas["CourseConfig"],
-  "spawn_role_selections" | "terms"
-> & {
-  spawn_role_selections: SpawnRoleMap<SpawnRoleSelection>;
+export type CourseConfig = Omit<Schemas["CourseConfig"], "terms"> & {
   /** Keyed by term id, not by spawn role. */
   terms?: Record<string, TermConfig>;
 };
 
 export type CourseSummaryResponse = Schemas["CourseSummaryResponse"];
-
-export type CourseDetailResponse = Omit<
-  Schemas["CourseDetailResponse"],
-  "environment"
-> & {
-  environment: Environment;
-};
+export type CourseDetailResponse = Schemas["CourseDetailResponse"];
 
 export type CourseCollectionResponse = Schemas["CourseCollectionResponse"];
 

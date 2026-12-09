@@ -85,14 +85,6 @@ export function useUpdateCourseMetadata(courseId: string) {
       ]),
   });
 }
-export function useUpdateCourseEnvironment(courseId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (updateData: EnvironmentUpdate) =>
-      courseAPI.updateCourseEnvironment(courseId, updateData),
-    onSuccess: () => invalidateCourse(queryClient, courseId),
-  });
-}
 
 export function useCreateTerm(courseId: string) {
   const queryClient = useQueryClient();

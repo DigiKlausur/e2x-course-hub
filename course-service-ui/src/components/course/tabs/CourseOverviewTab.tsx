@@ -8,23 +8,10 @@ import { DataTable } from "@components/ui/DataTable";
 import type { DataTableColumn } from "@components/ui/DataTable";
 import { createdAtColumn } from "@components/ui/createdAtColumn";
 import { CreateTermDialog } from "@components/dialogs/CreateTermDialog";
-import { RuntimeConfigEditor } from "@components/infrastructure/RuntimeConfigEditor";
 import { UnavailableSemestersAlert } from "@components/course/UnavailableSemestersAlert";
-import { useImageCatalog, useResourceCatalog } from "@hooks/catalog";
-import {
-  useCourseMetadata,
-  useCourse,
-  useCreateTerm,
-  useUpdateCourseEnvironment,
-} from "@hooks/course";
-import { getErrorMessage } from "@/lib/errorMessage";
-import { courseActionText, semesterTemplateTitle } from "@domain/actions";
-import type {
-  ImageSelection,
-  SpawnRole,
-  StudentAccessPeriod,
-  TermSummaryResponse,
-} from "@api/types";
+import { useCourseMetadata, useCourse, useCreateTerm } from "@hooks/course";
+import { courseActionText } from "@domain/actions";
+import type { StudentAccessPeriod, TermSummaryResponse } from "@api/types";
 
 interface Props {
   courseId: string;
@@ -69,11 +56,8 @@ function matchesTermQuery(term: TermSummaryResponse, query: string): boolean {
 export function CourseOverviewTab({ courseId }: Props) {
   const navigate = useNavigate();
   const { data: course, isLoading } = useCourse(courseId);
-  const { data: imageCatalog } = useImageCatalog();
-  const { data: resourceCatalog } = useResourceCatalog();
   const { data: courseMetadata } = useCourseMetadata(courseId);
   const createTerm = useCreateTerm(courseId);
-  const updateEnvironment = useUpdateCourseEnvironment(courseId);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   if (isLoading) return <p className="text-gray-500">Loading…</p>;
@@ -93,14 +77,6 @@ export function CourseOverviewTab({ courseId }: Props) {
       termConfig: accessPeriod ? { access_period: accessPeriod } : {},
     });
     navigate(`/course/${courseId}/term/${termId}`);
-  };
-
-  const handleImageConfirm = (selection: ImageSelection) => {
-    updateEnvironment.mutate({ image: selection });
-  };
-
-  const handleResourceConfirm = (role: SpawnRole, tier: string) => {
-    updateEnvironment.mutate({ resources: { [role]: tier } });
   };
 
   return (
@@ -157,26 +133,6 @@ export function CourseOverviewTab({ courseId }: Props) {
           <Row label="Course Name">{courseMetadata?.course_name}</Row>
           <Row label="Description">{courseMetadata?.description}</Row>
         </Card>
-
-        <RuntimeConfigEditor
-          title={semesterTemplateTitle}
-          description={courseActionText.environment.select.description}
-          imageSelection={course.environment.image}
-          resourcesSelection={course.environment.resources}
-          imageCatalog={imageCatalog?.catalog}
-          resourceCatalog={resourceCatalog?.catalog}
-          canEdit={course.actions.environment.select}
-          showTag={false}
-          unavailable={course.environment.unavailable}
-          unavailableTitle="New semesters can't be created from this template"
-          errorMessage={
-            updateEnvironment.error
-              ? getErrorMessage(updateEnvironment.error)
-              : undefined
-          }
-          onImageConfirm={handleImageConfirm}
-          onResourceConfirm={handleResourceConfirm}
-        />
       </div>
     </div>
   );

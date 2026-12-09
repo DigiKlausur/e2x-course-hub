@@ -63,20 +63,12 @@ export const courseActionText = {
       description: "Change the course name and description.",
     },
   },
-  environment: {
-    title: "Environment",
-    select: {
-      label: "Change runtime template",
-      description:
-        "These are the defaults applied when a new semester is created for this course. Changing them here does not affect existing semesters.",
-    },
-  },
   terms: {
     title: "Semesters",
     add: {
       label: "Create Semester",
       description:
-        "Add a new semester to this course. It starts with the course's runtime template.",
+        "Add a new semester to this course. It starts with the runtime of the most recent semester.",
     },
   },
   members: {
@@ -84,6 +76,3 @@ export const courseActionText = {
     courseOwners: memberListText(MembershipRole.CourseOwner),
   },
 } satisfies ActionTextMap<CourseActions>;
-
-/** Title of the card where course owners set the semester template; messages refer to it. */
-export const semesterTemplateTitle = "Current Semester Template";

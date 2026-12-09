@@ -58,24 +58,6 @@ export interface paths {
         patch: operations["update_course_metadata_v1_courses__course_id__metadata_patch"];
         trace?: never;
     };
-    "/v1/courses/{course_id}/environment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Course Environment */
-        get: operations["get_course_environment_v1_courses__course_id__environment_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Course Environment */
-        patch: operations["patch_course_environment_v1_courses__course_id__environment_patch"];
-        trace?: never;
-    };
     "/v1/courses/{course_id}/terms": {
         parameters: {
             query?: never;
@@ -418,7 +400,6 @@ export interface components {
             /** Remove */
             remove: boolean;
             metadata: components["schemas"]["CourseMetadataActions"];
-            environment: components["schemas"]["CourseEnvironmentActions"];
             terms: components["schemas"]["CourseTermsActions"];
             members: components["schemas"]["CourseMembersActions"];
         };
@@ -430,23 +411,11 @@ export interface components {
         };
         /** CourseConfig */
         CourseConfig: {
-            /**
-             * Spawn Role Selections
-             * @description Per-spawn role selection configuration.
-             */
-            spawn_role_selections: {
-                [key: string]: components["schemas"]["SpawnRoleSelection"];
-            };
             /** @description Metadata information about the course. */
             metadata: components["schemas"]["CourseMetadata"];
             /**
-             * Image Family
-             * @description Image family for new terms; each gets the family's default tag.
-             */
-            image_family: string;
-            /**
              * Terms
-             * @description Per-term configuration overrides.
+             * @description Per-term configuration.
              */
             terms?: {
                 [key: string]: components["schemas"]["TermConfig"];
@@ -455,15 +424,9 @@ export interface components {
         /** CourseDetailResponse */
         CourseDetailResponse: {
             metadata: components["schemas"]["CourseMetadataResponse"];
-            environment: components["schemas"]["Environment"];
             /** Terms */
             terms: components["schemas"]["TermSummaryResponse"][];
             actions: components["schemas"]["CourseActions"];
-        };
-        /** CourseEnvironmentActions */
-        CourseEnvironmentActions: {
-            /** Select */
-            select: boolean;
         };
         /** CourseMembersActions */
         CourseMembersActions: {
@@ -542,16 +505,14 @@ export interface components {
         };
         /**
          * CreateTermRequest
-         * @description Request body for creating a term. The term's environment comes from the course.
+         * @description Request body for creating a term. The term's environment is copied from the latest term.
          */
         CreateTermRequest: {
             access_period?: components["schemas"]["StudentAccessPeriod"] | null;
         };
         /**
          * Environment
-         * @description Response body containing the environment configuration of a course or term.
-         *
-         *     A course has no image tag; each new term gets the family's default tag.
+         * @description Response body containing the environment configuration of a term.
          */
         Environment: {
             image: components["schemas"]["PartialImageSelection"];
@@ -570,9 +531,9 @@ export interface components {
         };
         /**
          * EnvironmentUpdate
-         * @description Request body for updating the environment configuration of a course or term.
+         * @description Request body for updating the environment configuration of a term.
          *
-         *     A course ignores the image tag; a term without one gets the family's default tag.
+         *     Without an image tag, the term gets the family's default tag.
          */
         EnvironmentUpdate: {
             image?: components["schemas"]["PartialImageSelection"] | null;
@@ -874,6 +835,8 @@ export interface components {
              * @description Until when students may spawn the term. Empty means indefinitely.
              */
             student_access_end?: string | null;
+            /** @description Image configuration. */
+            image: components["schemas"]["ImageSelection"];
             /**
              * Spawn Role Selections
              * @description Per-spawn role selection configuration.
@@ -881,8 +844,6 @@ export interface components {
             spawn_role_selections: {
                 [key: string]: components["schemas"]["SpawnRoleSelection"];
             };
-            /** @description Image configuration. */
-            image: components["schemas"]["ImageSelection"];
         };
         /** TermDetailResponse */
         TermDetailResponse: {
@@ -1145,72 +1106,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseMetadataResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_course_environment_v1_courses__course_id__environment_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Environment"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_course_environment_v1_courses__course_id__environment_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnvironmentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Environment"];
                 };
             };
             /** @description Validation Error */

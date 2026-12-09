@@ -7,8 +7,10 @@ and every semester has its own notebook image and resources.
 ## Create a semester
 
 Course owners click **Create Semester** on the course's **Overview** tab and enter a
-semester ID such as `WS23`. The new semester starts with the course's semester
-template and the current default version of its image family (see {doc}`courses`).
+semester ID such as `WS23`. The new semester starts with the runtime of the course's
+most recently created semester, but with the current default version of its image
+family, so it never starts with an outdated version. The first semester of a course
+starts with the defaults of the deployment.
 Under **Student access**, choose **Unrestricted** to let students start notebook
 servers at any time, or **Restricted** to set when it opens or closes (see **Set the
 student access period** below).
@@ -36,6 +38,18 @@ The **Overview** tab shows:
   this semester.
 
 ## Change the semester runtime
+
+The semester runtime has three parts:
+
+| Setting               | Meaning                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| **Notebook Image**    | The image family and version notebook servers start from, such as a data science image. |
+| **Student Resources** | The resource tier (CPU, memory, …) of the student environment.    |
+| **Grader Resources**  | The resource tier of the grader environment.                      |
+
+The images and resource tiers you can choose from come from the infrastructure
+catalog. They are defined by the administrators of the deployment, not in the course
+service.
 
 Course owners and instructors can click **Change** next to a setting in **Semester
 Runtime**. The change only affects this semester. It applies to notebook servers that
