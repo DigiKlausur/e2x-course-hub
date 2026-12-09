@@ -15,12 +15,5 @@ export function describeUnavailable({
       return `Notebook image version '${name}' is no longer available.`;
     case "resource_tier":
       return `${role} Resources '${name}' are no longer available.`;
-    case "profile":
-      return `${role} profile '${name}' is no longer available. Please contact your administrator.`;
   }
-}
-
-/** Whether a user can choose a replacement; profiles cannot be chosen in the UI. */
-export function isChangeableInUi({ kind }: UnavailableSelection): boolean {
-  return kind !== "profile";
 }

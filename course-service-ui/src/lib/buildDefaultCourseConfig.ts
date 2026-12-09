@@ -1,9 +1,4 @@
-import type {
-  CourseConfig,
-  ImageCatalog,
-  ProfileCatalog,
-  ResourceCatalog,
-} from "@api/types";
+import type { CourseConfig, ImageCatalog, ResourceCatalog } from "@api/types";
 
 interface BuildDefaultCourseConfigParams {
   courseId: string;
@@ -11,7 +6,6 @@ interface BuildDefaultCourseConfigParams {
   description: string;
   imageCatalog?: ImageCatalog;
   resourceCatalog?: ResourceCatalog;
-  profileCatalog?: ProfileCatalog;
 }
 
 export function buildDefaultCourseConfig({
@@ -20,9 +14,8 @@ export function buildDefaultCourseConfig({
   description,
   imageCatalog,
   resourceCatalog,
-  profileCatalog,
 }: BuildDefaultCourseConfigParams): CourseConfig | null {
-  if (!imageCatalog || !resourceCatalog || !profileCatalog) {
+  if (!imageCatalog || !resourceCatalog) {
     return null;
   }
 
@@ -39,14 +32,8 @@ export function buildDefaultCourseConfig({
     },
     image_family: selectedImageFamily,
     spawn_role_selections: {
-      student: {
-        resource_tier_name: resourceCatalog.student.default_tier,
-        profile_name: profileCatalog.student.default_profile,
-      },
-      grader: {
-        resource_tier_name: resourceCatalog.grader.default_tier,
-        profile_name: profileCatalog.grader.default_profile,
-      },
+      student: { resource_tier_name: resourceCatalog.student.default_tier },
+      grader: { resource_tier_name: resourceCatalog.grader.default_tier },
     },
     terms: {},
   };

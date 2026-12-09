@@ -61,8 +61,8 @@ Every API checks its own permission table. The tables are defined in
 
 | Role                                                 | Permissions                                   |
 | ---------------------------------------------------- | --------------------------------------------- |
-| LMS admin                                            | View and manage the image, resource and profile catalogs |
-| Course creator, course owner, instructor, observer   | View the image, resource and profile catalogs |
+| LMS admin                                            | View and manage the image and resource catalogs |
+| Course creator, course owner, instructor, observer   | View the image and resource catalogs          |
 | Teaching assistant                                   | View the image and resource catalogs          |
 | Student                                              | None                                          |
 

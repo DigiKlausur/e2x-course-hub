@@ -5,7 +5,7 @@ import { Alert } from "@components/ui/Alert";
 import { StudentAccessPeriodFields } from "@components/term/StudentAccessPeriodFields";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { semesterTemplateTitle } from "@domain/actions";
-import { describeUnavailable, isChangeableInUi } from "@domain/unavailable";
+import { describeUnavailable } from "@domain/unavailable";
 import type { ApiError } from "@api/client";
 import type { SpawnRole, UnavailableSelection } from "@api/types";
 import {
@@ -33,7 +33,6 @@ interface Props {
 const UNAVAILABLE_ERRORS = {
   "urn:e2x-course-hub:image-family-not-found": ["image_family", "family_name"],
   "urn:e2x-course-hub:resource-tier-not-found": ["resource_tier", "tier_name"],
-  "urn:e2x-course-hub:profile-not-found": ["profile", "profile_name"],
 } as const;
 
 /** The template selection a failed create names as missing from the catalog, if any. */
@@ -58,14 +57,8 @@ function CreateTermErrorAlert({ error }: { error: unknown }) {
     <Alert className="mb-4" title="Could not create the semester">
       {item ? (
         <>
-          {describeUnavailable(item)}
-          {isChangeableInUi(item) && (
-            <>
-              {" "}
-              Select a new one under <strong>{semesterTemplateTitle}</strong>,
-              then try again.
-            </>
-          )}
+          {describeUnavailable(item)} Select a new one under{" "}
+          <strong>{semesterTemplateTitle}</strong>, then try again.
         </>
       ) : (
         getErrorMessage(error)

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Alert } from "@components/ui/Alert";
-import { describeUnavailable, isChangeableInUi } from "@domain/unavailable";
+import { describeUnavailable } from "@domain/unavailable";
 import type { TermSummaryResponse } from "@api/types";
 
 interface Props {
@@ -39,8 +39,6 @@ function NextStep({
   courseId: string;
   term: TermSummaryResponse;
 }) {
-  // A missing profile's description already says to contact the administrator.
-  if (!term.unavailable.some(isChangeableInUi)) return null;
   if (!term.actions.environment.select) {
     return <>Please contact a course owner or instructor.</>;
   }

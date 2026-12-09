@@ -47,7 +47,7 @@ hub:
 
 `E2X_INFRASTRUCTURE_PROVIDER` selects an `InfrastructureCatalogProvider` by name from
 the `e2x_course_hub.infrastructure_catalog_providers` entry-point group. The provider
-is a separate package that defines which images, resource tiers and profiles exist. It
+is a separate package that defines which images and resource tiers exist. It
 reads its own configuration, so its settings are documented with the provider. See
 {doc}`../spawner/contract`.
 

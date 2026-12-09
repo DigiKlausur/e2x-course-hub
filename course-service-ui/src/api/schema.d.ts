@@ -217,23 +217,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalogs/profile-catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Profiles */
-        get: operations["list_profiles_v1_catalogs_profile_catalog_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/lms/admins": {
         parameters: {
             query?: never;
@@ -580,13 +563,6 @@ export interface components {
                 [key: string]: string;
             };
             /**
-             * Profiles
-             * @default {}
-             */
-            profiles: {
-                [key: string]: string;
-            };
-            /**
              * Unavailable
              * @default []
              */
@@ -602,10 +578,6 @@ export interface components {
             image?: components["schemas"]["PartialImageSelection"] | null;
             /** Resources */
             resources?: {
-                [key: string]: string;
-            } | null;
-            /** Profiles */
-            profiles?: {
                 [key: string]: string;
             } | null;
         };
@@ -677,7 +649,6 @@ export interface components {
         LmsCatalogsActions: {
             images: components["schemas"]["CatalogActions"];
             resources: components["schemas"]["CatalogActions"];
-            profiles: components["schemas"]["CatalogActions"];
         };
         /** LmsCoursesActions */
         LmsCoursesActions: {
@@ -728,36 +699,6 @@ export interface components {
             family: string;
             /** Tag */
             tag?: string | null;
-        };
-        /** ProfileCatalogResponse */
-        ProfileCatalogResponse: {
-            actions: components["schemas"]["CatalogActions"];
-            /** Catalog */
-            catalog: {
-                [key: string]: components["schemas"]["ProfileOptions"];
-            };
-        };
-        /**
-         * ProfileOption
-         * @description A profile option for a specific spawn role.
-         */
-        ProfileOption: {
-            /** Display Name */
-            display_name: string;
-            /** Description */
-            description?: string | null;
-        };
-        /**
-         * ProfileOptions
-         * @description A collection of profile options for a specific spawn role.
-         */
-        ProfileOptions: {
-            /** Default Profile */
-            default_profile: string;
-            /** Profiles */
-            profiles: {
-                [key: string]: components["schemas"]["ProfileOption"];
-            };
         };
         /**
          * ResourceTierOption
@@ -826,8 +767,6 @@ export interface components {
         SpawnRoleSelection: {
             /** Resource Tier Name */
             resource_tier_name: string;
-            /** Profile Name */
-            profile_name: string;
         };
         /**
          * StudentAccessPeriod
@@ -1000,17 +939,17 @@ export interface components {
         };
         /**
          * UnavailableSelection
-         * @description A selected image family, image tag, resource tier or profile that is not in the catalog.
+         * @description A selected image family, image tag or resource tier that is not in the catalog.
          */
         UnavailableSelection: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "image_family" | "image_tag" | "resource_tier" | "profile";
+            kind: "image_family" | "image_tag" | "resource_tier";
             /** Name */
             name: string;
-            /** @description Set for resource tiers and profiles. */
+            /** @description Set for resource tiers. */
             spawn_role?: components["schemas"]["SpawnRole"] | null;
         };
         /** UserResponse */
@@ -1684,26 +1623,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResourceTiersResponse"];
-                };
-            };
-        };
-    };
-    list_profiles_v1_catalogs_profile_catalog_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileCatalogResponse"];
                 };
             };
         };

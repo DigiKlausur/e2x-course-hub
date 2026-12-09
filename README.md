@@ -24,7 +24,7 @@ process.
 
 - **Course & term management** — courses and their terms are stored in a database
   (SQLAlchemy) and managed through a REST API: create/remove courses and terms, edit
-  metadata, and configure the environment (image, resource tier, profile) per course,
+  metadata, and configure the environment (image, resource tier) per course,
   overridable per term.
 - **Role-based access control** — powered by [`e2x-hub-rbac`](https://github.com/Digiklausur/e2x-hub-rbac).
   Roles (LMS admin, course creator, course owner, instructor, teaching assistant,
@@ -37,7 +37,7 @@ process.
   - `SpawnOfferingProvider` (implemented here): tells the spawner, for a given user,
     which course/terms they may launch, in which role, with which selection.
   - `InfrastructureCatalogProvider` (implemented by the spawner): tells the course hub
-    what images, resource tiers, and profiles actually exist, so course configuration
+    what images and resource tiers actually exist, so course configuration
     can only ever offer valid choices.
 - **A management UI** — `course-service-ui`, a React SPA served by the same FastAPI app,
   for browsing courses and managing membership in the browser.
@@ -48,7 +48,7 @@ process.
 
 |            | Course hub (this repo)                                              | Infrastructure spawner                            |
 |------------|-----------------------------------------------------------------------|----------------------------------------------------|
-| Knows      | courses, terms, users, roles (via `e2x-hub-rbac`), permissions        | what can actually be run: image families/tags, resource tiers, profiles |
+| Knows      | courses, terms, users, roles (via `e2x-hub-rbac`), permissions        | what can actually be run: image families/tags, resource tiers |
 | Implements | `SpawnOfferingProvider`                                                | `InfrastructureCatalogProvider`                     |
 | Consumes   | `InfrastructureCatalogProvider`                                        | `SpawnOfferingProvider`                             |
 | Never does | translates a selection to hardware                                    | decides who is allowed to do what                   |

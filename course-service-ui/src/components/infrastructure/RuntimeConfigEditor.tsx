@@ -5,7 +5,7 @@ import { SelectionBox } from "@components/ui/SelectionBox";
 import { ImageSelectionDialog } from "@components/dialogs/ImageSelectionDialog";
 import { ResourceSelectionDialog } from "@components/dialogs/ResourceSelectionDialog";
 import { spawnRoleLabels } from "@domain/roles";
-import { describeUnavailable, isChangeableInUi } from "@domain/unavailable";
+import { describeUnavailable } from "@domain/unavailable";
 import type {
   ImageCatalog,
   ImageSelection,
@@ -100,9 +100,7 @@ export function RuntimeConfigEditor({
                 </li>
               ))}
             </ul>
-            {canEdit && unavailable.some(isChangeableInUi) && (
-              <p className="mt-1">Choose a new one below.</p>
-            )}
+            {canEdit && <p className="mt-1">Choose a new one below.</p>}
           </Alert>
         )}
 

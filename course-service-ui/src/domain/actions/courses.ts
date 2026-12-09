@@ -40,17 +40,6 @@ export const lmsActionText = {
         description: "Change the resource tiers that courses can choose from.",
       },
     },
-    profiles: {
-      title: "Profiles",
-      view: {
-        label: "View profile catalog",
-        description: "See the profiles that courses can choose from.",
-      },
-      manage: {
-        label: "Manage profile catalog",
-        description: "Change the profiles that courses can choose from.",
-      },
-    },
   },
 } satisfies ActionTextMap<LmsActions>;
 

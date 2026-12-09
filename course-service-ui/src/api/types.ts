@@ -38,23 +38,17 @@ export type SpawnRoleSelection = Schemas["SpawnRoleSelection"];
 export type UnavailableSelection = Schemas["UnavailableSelection"];
 
 export type ResourcesSelection = PartialSpawnRoleMap<string>;
-export type ProfileSelection = PartialSpawnRoleMap<string>;
 
 // ── Environment ──────────────────────────────────────────────────────
-export type Environment = Omit<
-  Schemas["Environment"],
-  "resources" | "profiles"
-> & {
+export type Environment = Omit<Schemas["Environment"], "resources"> & {
   resources: ResourcesSelection;
-  profiles: ProfileSelection;
 };
 
 export type EnvironmentUpdate = Omit<
   Schemas["EnvironmentUpdate"],
-  "resources" | "profiles"
+  "resources"
 > & {
   resources?: ResourcesSelection | null;
-  profiles?: ProfileSelection | null;
 };
 
 // ── Courses ──────────────────────────────────────────────────────────
@@ -126,8 +120,6 @@ export type MembershipPatch = Schemas["MembershipPatch"];
 
 // ── Infrastructure catalogs ──────────────────────────────────────────
 // The backend names these `*Options`; the UI has always called them catalogs.
-export type ProfileOption = Schemas["ProfileOption"];
-export type ProfileDetails = Schemas["ProfileOptions"];
 export type TagInfo = Schemas["ImageTagInfo"];
 export type ImageFamily = Schemas["ImageFamilyOption"];
 export type ImageCatalog = Schemas["ImageFamilyOptions"];
@@ -135,7 +127,6 @@ export type ResourceTier = Schemas["ResourceTierOption"];
 export type ResourceTiers = Schemas["ResourceTierOptions"];
 
 export type ResourceCatalog = SpawnRoleMap<ResourceTiers>;
-export type ProfileCatalog = SpawnRoleMap<ProfileDetails>;
 
 export type CatalogActions = Schemas["CatalogActions"];
 
@@ -146,13 +137,6 @@ export type ResourceCatalogResponse = Omit<
   "catalog"
 > & {
   catalog: ResourceCatalog;
-};
-
-export type ProfileCatalogResponse = Omit<
-  Schemas["ProfileCatalogResponse"],
-  "catalog"
-> & {
-  catalog: ProfileCatalog;
 };
 
 // ── Me ───────────────────────────────────────────────────────────────
