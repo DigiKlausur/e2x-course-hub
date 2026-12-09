@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import (
+    CATALOG,
     CATALOG_WITH_PRESETS,
+    DATA_PRESET,
     IMAGE,
     SELECTIONS,
     StubCatalogProvider,
@@ -13,10 +15,11 @@ from conftest import (
 
 from e2x_course_hub.api.course_api import CourseAPI
 from e2x_course_hub.errors import WorkspacePresetNotFoundError, WorkspacePresetRequiredError
-from e2x_course_hub.schema.catalog import UnknownResourceOptionError
+from e2x_course_hub.schema.catalog import InfrastructureCatalogOptions, UnknownResourceOptionError
 from e2x_course_hub.schema.course import StudentAccessPeriod, TermConfig
 from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
+from e2x_course_hub.schema.workspace_setup import WorkspaceSetupStatus, compare_with_preset
 
 START = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
 
@@ -118,6 +121,21 @@ def test_new_term_copies_the_preset_label_and_snapshot_of_the_latest_term(reposi
 
     assert term.preset_name == "data"
     assert term.preset_snapshot == CATALOG_WITH_PRESETS.workspace_presets["data"]
+
+
+def test_new_term_keeps_the_tag_the_latest_terms_preset_pins(repository):
+    pinned = {**DATA_PRESET, "image": {"family": "python", "tag": "2025-09"}}
+    catalog = InfrastructureCatalogOptions.model_validate(
+        {**CATALOG.model_dump(), "workspace_presets": {"pinned": pinned}}
+    )
+    repository.create_course(make_course())
+    api = CourseAPI(repository, StubCatalogProvider(catalog))
+    api.add_term(OWNER, "c1", "latest", preset_name="pinned")
+
+    term = api.add_term(OWNER, "c1", "new")
+
+    assert term.image == ImageSelection(family="python", tag="2025-09")
+    assert compare_with_preset(catalog, term)[0] == WorkspaceSetupStatus.AS_PICKED
 
 
 def test_unknown_preset_is_rejected(repository):

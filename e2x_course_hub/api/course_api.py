@@ -79,7 +79,8 @@ class CourseAPI(BaseAPI):
 
         With a preset, the preset's. Otherwise a copy of the latest term's, including its
         preset label and snapshot, but with the image family's current default tag, so a
-        new term never starts on an old image.
+        new term never starts on an old image. If the snapshot pins a tag, the term's tag
+        is kept, so the copy still matches its preset.
 
         If the catalog has presets, the first term of a course and a term whose latest term
         uses values the catalog no longer offers must pick one. Without presets, the first
@@ -107,10 +108,12 @@ class CourseAPI(BaseAPI):
                 spawn_role_selections={},
             )
         family = catalog.image_family_options.families.get(latest.image.family)
+        pins_tag = latest.preset_snapshot is not None and latest.preset_snapshot.image.tag
+        keep_tag = pins_tag or family is None
         return TermConfig(
             image=ImageSelection(
                 family=latest.image.family,
-                tag=family.default_tag if family else latest.image.tag,
+                tag=latest.image.tag if keep_tag else family.default_tag,
             ),
             spawn_role_selections=latest.spawn_role_selections,
             preset_name=latest.preset_name,
