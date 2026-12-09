@@ -5,11 +5,11 @@ import { Alert } from "@components/ui/Alert";
 import { SelectionBox } from "@components/ui/SelectionBox";
 import { StudentAccessPeriodDialog } from "@components/dialogs/StudentAccessPeriodDialog";
 import { StudentJoinLinkCard } from "@components/term/StudentJoinLinkCard";
-import { RuntimeConfigEditor } from "@components/infrastructure/RuntimeConfigEditor";
+import { WorkspaceSetupCard } from "@components/term/WorkspaceSetupCard";
 import { AddMembersDialog } from "@components/membership/AddMembersDialog";
 import { TabbedMemberDataTableWithCurrentUser } from "@components/membership/TabbedMemberDataTableWithCurrentUser";
-import { useTerm, useUpdateTermEnvironment } from "@hooks/course";
-import { useImageCatalog, useResourceCatalog } from "@hooks/catalog";
+import { useTerm } from "@hooks/course";
+import { useImageCatalog } from "@hooks/catalog";
 import {
   useObservers,
   useStudents,
@@ -25,8 +25,7 @@ import { getErrorMessage } from "@/lib/errorMessage";
 import { formatDateTime } from "@/lib/dateTime";
 import { describeAccessPeriod } from "@domain/accessPeriod";
 import { MembershipRole, memberLabels } from "@domain/roles";
-import { memberListActionText, termActionText } from "@domain/actions";
-import type { ImageSelection, SpawnRole } from "@api/types";
+import { memberListActionText } from "@domain/actions";
 
 type DialogTarget =
   "students" | "teaching-assistants" | "instructors" | "observers";
@@ -47,8 +46,6 @@ export function TermOverviewTab({ courseId, termId }: Props) {
   const members = term?.actions.members;
 
   const { data: imageCatalog } = useImageCatalog();
-  const { data: resourceCatalog } = useResourceCatalog();
-  const updateEnvironment = useUpdateTermEnvironment(courseId, termId);
 
   const { data: students, isLoading: studentsLoading } = useStudents(
     courseId,
@@ -189,20 +186,6 @@ export function TermOverviewTab({ courseId, termId }: Props) {
     }),
   );
 
-  const handleImageConfirm = (selection: ImageSelection) => {
-    updateEnvironment.mutate({ image: selection });
-  };
-
-  const handleResourceConfirm = (
-    role: SpawnRole,
-    category: string,
-    option: string,
-  ) => {
-    updateEnvironment.mutate({
-      resource_selections: { [role]: { [category]: option } },
-    });
-  };
-
   if (termLoading) return <p className="text-gray-500">Loading…</p>;
 
   return (
@@ -272,24 +255,12 @@ export function TermOverviewTab({ courseId, termId }: Props) {
           />
         )}
 
-        <RuntimeConfigEditor
-          title="Semester Runtime"
-          description={termActionText.environment.select.description}
-          imageSelection={term?.environment.image}
-          resourceSelections={term?.environment.resource_selections}
-          imageCatalog={imageCatalog?.catalog}
-          resourceCatalog={resourceCatalog?.catalog}
-          canEdit={term?.actions.environment.select ?? false}
-          unavailable={term?.environment.unavailable}
-          unavailableTitle="Notebook servers can't be started for this semester"
-          errorMessage={
-            updateEnvironment.error
-              ? getErrorMessage(updateEnvironment.error)
-              : undefined
-          }
-          onImageConfirm={handleImageConfirm}
-          onResourceConfirm={handleResourceConfirm}
-        />
+        {term && (
+          <WorkspaceSetupCard
+            environment={term.environment}
+            imageCatalog={imageCatalog?.catalog}
+          />
+        )}
       </div>
     </div>
   );

@@ -199,6 +199,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogs/workspace-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workspace Presets */
+        get: operations["list_workspace_presets_v1_catalogs_workspace_presets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lms/admins": {
         parameters: {
             query?: never;
@@ -505,10 +522,19 @@ export interface components {
         };
         /**
          * CreateTermRequest
-         * @description Request body for creating a term. The term's environment is copied from the latest term.
+         * @description Request body for creating a term.
+         *
+         *     The term's environment comes from the preset, or is copied from the latest term. If the
+         *     catalog has presets, the first term and a term whose latest term is no longer fully
+         *     available must name one.
          */
         CreateTermRequest: {
             access_period?: components["schemas"]["StudentAccessPeriod"] | null;
+            /**
+             * Preset Name
+             * @description The workspace preset to start from. Empty to copy the latest term.
+             */
+            preset_name?: string | null;
         };
         /**
          * Environment
@@ -531,14 +557,35 @@ export interface components {
              * @default []
              */
             unavailable: components["schemas"]["UnavailableSelection"][];
+            /**
+             * Preset Name
+             * @description The workspace preset the setup is based on, if any.
+             */
+            preset_name?: string | null;
+            /** @description The preset as it was when picked, so its name and purpose show even if the provider has changed or removed it since. */
+            preset?: components["schemas"]["WorkspacePreset"] | null;
+            /** @default custom */
+            status: components["schemas"]["WorkspaceSetupStatus"];
+            /**
+             * Preset Differences
+             * @description Where the provider's current preset differs from the one picked.
+             * @default []
+             */
+            preset_differences: components["schemas"]["PresetDifference"][];
         };
         /**
          * EnvironmentUpdate
          * @description Request body for updating the environment configuration of a term.
          *
-         *     Without an image tag, the term gets the family's default tag.
+         *     Without an image tag, the term gets the family's default tag. A preset is applied
+         *     first, so the other fields adjust it.
          */
         EnvironmentUpdate: {
+            /**
+             * Preset Name
+             * @description A workspace preset whose image and resources replace the term's.
+             */
+            preset_name?: string | null;
             image?: components["schemas"]["PartialImageSelection"] | null;
             /**
              * Resource Selections
@@ -668,6 +715,24 @@ export interface components {
             family: string;
             /** Tag */
             tag?: string | null;
+        };
+        /**
+         * PresetDifference
+         * @description A value in which the provider's current preset differs from the term's snapshot.
+         */
+        PresetDifference: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image_family" | "image_tag" | "resource_option";
+            spawn_role?: components["schemas"]["SpawnRole"] | null;
+            /** Category */
+            category?: string | null;
+            /** Snapshot Value */
+            snapshot_value?: string | null;
+            /** Current Value */
+            current_value?: string | null;
         };
         /** ResourceCategoriesResponse */
         ResourceCategoriesResponse: {
@@ -866,6 +931,13 @@ export interface components {
             spawn_role_selections: {
                 [key: string]: components["schemas"]["SpawnRoleSelection"];
             };
+            /**
+             * Preset Name
+             * @description Name of the workspace preset the setup is based on. A label only: spawning uses the values above. Empty for a custom setup.
+             */
+            preset_name?: string | null;
+            /** @description The preset as it was when it was picked, to compare the setup with. */
+            preset_snapshot?: components["schemas"]["WorkspacePreset"] | null;
         };
         /** TermDetailResponse */
         TermDetailResponse: {
@@ -958,6 +1030,44 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * WorkspacePreset
+         * @description A named workspace setup a term can start from: an image and resource options.
+         *
+         *     A role or category the preset leaves out uses the category default, as in a term.
+         */
+        WorkspacePreset: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Description
+             * @description What the preset is for.
+             */
+            description: string;
+            /** @description Without a tag, the image family's default tag is used. */
+            image: components["schemas"]["PartialImageSelection"];
+            /** Spawn Role Selections */
+            spawn_role_selections?: {
+                [key: string]: components["schemas"]["SpawnRoleSelection"];
+            };
+        };
+        /**
+         * WorkspacePresetsResponse
+         * @description The workspace presets, in display order; empty if the provider defines none.
+         */
+        WorkspacePresetsResponse: {
+            actions: components["schemas"]["CatalogActions"];
+            /** Catalog */
+            catalog: {
+                [key: string]: components["schemas"]["WorkspacePreset"];
+            };
+        };
+        /**
+         * WorkspaceSetupStatus
+         * @description How a term's setup relates to its preset, in order of precedence (last first).
+         * @enum {string}
+         */
+        WorkspaceSetupStatus: "custom" | "as_picked" | "customized" | "older_version" | "needs_attention";
     };
     responses: never;
     parameters: never;
@@ -1545,6 +1655,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResourceCategoriesResponse"];
+                };
+            };
+        };
+    };
+    list_workspace_presets_v1_catalogs_workspace_presets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePresetsResponse"];
                 };
             };
         };

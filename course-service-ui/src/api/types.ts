@@ -55,6 +55,11 @@ export type EnvironmentUpdate = Omit<
   resource_selections?: ResourceSelections | null;
 };
 
+// ── Workspace setup ──────────────────────────────────────────────────
+export type WorkspacePreset = Schemas["WorkspacePreset"];
+export type WorkspaceSetupStatus = Schemas["WorkspaceSetupStatus"];
+export type PresetDifference = Schemas["PresetDifference"];
+
 // ── Courses ──────────────────────────────────────────────────────────
 // The response variant: the UI only reads metadata, and only responses carry
 // the read-only creation date.
