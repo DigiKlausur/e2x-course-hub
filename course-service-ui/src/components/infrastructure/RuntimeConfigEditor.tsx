@@ -10,18 +10,22 @@ import type {
   ImageCatalog,
   ImageSelection,
   ResourceCatalog,
-  ResourcesSelection,
+  ResourceOption,
+  ResourceSelections,
   SpawnRole,
   UnavailableSelection,
 } from "@api/types";
 
-type Dialog = "image" | SpawnRole | null;
+type Dialog = "image" | { role: SpawnRole; category: string } | null;
+
+const SPAWN_ROLES = Object.keys(spawnRoleLabels) as SpawnRole[];
 
 interface Props {
   title: string;
   description?: string;
   imageSelection: ImageSelection | null | undefined;
-  resourcesSelection: ResourcesSelection | null | undefined;
+  /** Every category of the catalog per role, as the backend resolves it. */
+  resourceSelections: ResourceSelections | null | undefined;
   imageCatalog: ImageCatalog | undefined;
   resourceCatalog: ResourceCatalog | undefined;
   /** When false the configuration is shown read-only, with no way to open a dialog. */
@@ -31,14 +35,18 @@ interface Props {
   unavailable?: UnavailableSelection[];
   unavailableTitle?: string;
   onImageConfirm: (selection: ImageSelection) => void;
-  onResourceConfirm: (role: SpawnRole, tier: string) => void;
+  onResourceConfirm: (
+    role: SpawnRole,
+    category: string,
+    option: string,
+  ) => void;
 }
 
 export function RuntimeConfigEditor({
   title,
   description,
   imageSelection,
-  resourcesSelection,
+  resourceSelections,
   imageCatalog,
   resourceCatalog,
   canEdit = true,
@@ -53,24 +61,40 @@ export function RuntimeConfigEditor({
   const imageFamily = imageSelection?.family
     ? imageCatalog?.families[imageSelection.family]
     : undefined;
-  const studentTier = resourcesSelection?.student
-    ? resourceCatalog?.student.tiers[resourcesSelection.student]
-    : undefined;
-  const graderTier = resourcesSelection?.grader
-    ? resourceCatalog?.grader.tiers[resourcesSelection.grader]
-    : undefined;
-
   let imageName = imageFamily?.display_name ?? imageSelection?.family ?? "—";
   const tag = imageSelection?.tag ?? imageFamily?.default_tag;
   if (tag) {
     imageName += ` (${tag})`;
   }
 
-  const resourceDescription = (tier: typeof studentTier) =>
-    tier?.metadata
-      ? Object.entries(tier.metadata)
+  const resourceDescription = (option: ResourceOption | undefined) =>
+    option?.metadata
+      ? Object.entries(option.metadata)
           .map(([key, value]) => `${key}: ${value}`)
           .join(" · ")
+      : undefined;
+
+  const resourceRows = SPAWN_ROLES.flatMap((role) =>
+    Object.entries(resourceSelections?.[role] ?? {}).map(
+      ([categoryName, optionName]) => {
+        const category = resourceCatalog?.[role][categoryName];
+        return {
+          role,
+          categoryName,
+          optionName,
+          category,
+          option: category?.options[optionName],
+        };
+      },
+    ),
+  );
+  const openCategory =
+    openDialog && openDialog !== "image"
+      ? resourceRows.find(
+          (row) =>
+            row.role === openDialog.role &&
+            row.categoryName === openDialog.category,
+        )
       : undefined;
 
   return (
@@ -91,7 +115,7 @@ export function RuntimeConfigEditor({
           <Alert variant="warning" className="mb-5" title={unavailableTitle}>
             <ul className="list-disc pl-5">
               {unavailable.map((item) => (
-                <li key={`${item.kind}-${item.spawn_role}`}>
+                <li key={`${item.kind}-${item.spawn_role}-${item.category}`}>
                   {describeUnavailable(item)}
                 </li>
               ))}
@@ -114,25 +138,21 @@ export function RuntimeConfigEditor({
           canChange={canEdit}
         />
 
-        <SelectionBox
-          label={`${spawnRoleLabels.student} Resources`}
-          title={
-            studentTier?.display_name ?? resourcesSelection?.student ?? "—"
-          }
-          description={resourceDescription(studentTier)}
-          onChangeClick={() => setOpenDialog("student")}
-          infoContent={studentTier?.warning}
-          canChange={canEdit}
-        />
-
-        <SelectionBox
-          label={`${spawnRoleLabels.grader} Resources`}
-          title={graderTier?.display_name ?? resourcesSelection?.grader ?? "—"}
-          description={resourceDescription(graderTier)}
-          onChangeClick={() => setOpenDialog("grader")}
-          infoContent={graderTier?.warning}
-          canChange={canEdit}
-        />
+        {resourceRows.map(
+          ({ role, categoryName, optionName, category, option }) => (
+            <SelectionBox
+              key={`${role}-${categoryName}`}
+              label={`${spawnRoleLabels[role]} ${category?.display_name ?? categoryName}`}
+              title={option?.display_name ?? optionName}
+              description={resourceDescription(option)}
+              onChangeClick={() =>
+                setOpenDialog({ role, category: categoryName })
+              }
+              infoContent={option?.warning}
+              canChange={canEdit}
+            />
+          ),
+        )}
       </Card>
 
       {imageCatalog && (
@@ -148,26 +168,23 @@ export function RuntimeConfigEditor({
         />
       )}
 
-      {resourceCatalog &&
-        (openDialog === "student" || openDialog === "grader") && (
-          <ResourceSelectionDialog
-            open={true}
-            onClose={() => setOpenDialog(null)}
-            initialTier={
-              openDialog === "student"
-                ? (resourcesSelection?.student ??
-                  resourceCatalog.student.default_tier)
-                : (resourcesSelection?.grader ??
-                  resourceCatalog.grader.default_tier)
-            }
-            resourceCatalog={resourceCatalog}
-            role={openDialog}
-            onConfirm={(tier) => {
-              onResourceConfirm(openDialog, tier);
-              setOpenDialog(null);
-            }}
-          />
-        )}
+      {openCategory?.category && (
+        <ResourceSelectionDialog
+          open={true}
+          onClose={() => setOpenDialog(null)}
+          role={openCategory.role}
+          category={openCategory.category}
+          initialOption={openCategory.optionName}
+          onConfirm={(option) => {
+            onResourceConfirm(
+              openCategory.role,
+              openCategory.categoryName,
+              option,
+            );
+            setOpenDialog(null);
+          }}
+        />
+      )}
     </div>
   );
 }

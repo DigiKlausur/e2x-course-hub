@@ -14,7 +14,7 @@ export const infrastructureAPI = {
   },
   fetchResourceCatalog: async (): Promise<ResourceCatalogResponse> => {
     return requests.get<ResourceCatalogResponse>(
-      urlJoin(infrastructure_url, "resource-tiers"),
+      urlJoin(infrastructure_url, "resource-categories"),
     );
   },
 };

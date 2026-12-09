@@ -2,42 +2,41 @@ import { useState } from "react";
 import { Modal } from "@components/ui/Modal";
 import { Button } from "@components/ui/Button";
 import { spawnRoleLabels } from "@domain/roles";
-import type { ResourceCatalog, SpawnRole } from "@api/types";
+import type { ResourceCategory, SpawnRole } from "@api/types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  initialTier: string;
-  resourceCatalog: ResourceCatalog;
   role: SpawnRole;
-  onConfirm: (tier: string) => void;
+  /** The category whose options are offered. */
+  category: ResourceCategory;
+  initialOption: string;
+  onConfirm: (option: string) => void;
 }
 
 export function ResourceSelectionDialog({
   open,
   onClose,
-  initialTier,
-  resourceCatalog,
   role,
+  category,
+  initialOption,
   onConfirm,
 }: Props) {
-  const [selectedTier, setSelectedTier] = useState<string>(initialTier);
+  const [selectedOption, setSelectedOption] = useState<string>(initialOption);
 
   const handleConfirm = () => {
-    if (selectedTier) {
-      onConfirm(selectedTier);
+    if (selectedOption) {
+      onConfirm(selectedOption);
       onClose();
     }
   };
-
-  const tiers = resourceCatalog[role].tiers;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={`Select ${spawnRoleLabels[role]} Resources`}
-      description="Choose a resource tier for this configuration."
+      title={`Select ${spawnRoleLabels[role]} ${category.display_name}`}
+      description={category.description}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -46,7 +45,7 @@ export function ResourceSelectionDialog({
           <Button
             variant="primary"
             onClick={handleConfirm}
-            disabled={!selectedTier}
+            disabled={!selectedOption}
           >
             Save Changes
           </Button>
@@ -54,13 +53,13 @@ export function ResourceSelectionDialog({
       }
     >
       <div className="flex flex-col gap-3">
-        {Object.entries(tiers).map(([tierKey, tier]) => {
-          const isSelected = selectedTier === tierKey;
-          const metadata = Object.entries(tier.metadata ?? {});
+        {Object.entries(category.options).map(([optionKey, option]) => {
+          const isSelected = selectedOption === optionKey;
+          const metadata = Object.entries(option.metadata ?? {});
           return (
             <div
-              key={tierKey}
-              onClick={() => setSelectedTier(tierKey)}
+              key={optionKey}
+              onClick={() => setSelectedOption(optionKey)}
               className={`cursor-pointer rounded-xl border-2 p-4 transition-colors ${
                 isSelected
                   ? "border-hbrs-dark-blue bg-hbrs-light-blue/30"
@@ -68,10 +67,10 @@ export function ResourceSelectionDialog({
               }`}
             >
               <div className="font-semibold text-gray-900">
-                {tier.display_name}
+                {option.display_name}
               </div>
               <div className="text-sm text-gray-500 mt-0.5">
-                {tier.description}
+                {option.description}
               </div>
               {metadata.length > 0 && (
                 <div className="mt-2 text-xs text-gray-500 flex gap-4">
@@ -82,8 +81,10 @@ export function ResourceSelectionDialog({
                   ))}
                 </div>
               )}
-              {tier.warning && (
-                <p className="mt-2 text-xs text-amber-600">⚠ {tier.warning}</p>
+              {option.warning && (
+                <p className="mt-2 text-xs text-amber-600">
+                  ⚠ {option.warning}
+                </p>
               )}
             </div>
           );

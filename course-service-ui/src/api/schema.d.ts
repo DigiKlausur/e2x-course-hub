@@ -182,7 +182,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalogs/resource-tiers": {
+    "/v1/catalogs/resource-categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -190,7 +190,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Resources */
-        get: operations["list_resources_v1_catalogs_resource_tiers_get"];
+        get: operations["list_resources_v1_catalogs_resource_categories_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -517,11 +517,14 @@ export interface components {
         Environment: {
             image: components["schemas"]["PartialImageSelection"];
             /**
-             * Resources
+             * Resource Selections
+             * @description Per spawn role: category name -> option name, for every category in the catalog. A category the term has no value for shows its default.
              * @default {}
              */
-            resources: {
-                [key: string]: string;
+            resource_selections: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             };
             /**
              * Unavailable
@@ -537,9 +540,14 @@ export interface components {
          */
         EnvironmentUpdate: {
             image?: components["schemas"]["PartialImageSelection"] | null;
-            /** Resources */
-            resources?: {
-                [key: string]: string;
+            /**
+             * Resource Selections
+             * @description Per spawn role: category name -> option name. Only the categories given are changed.
+             */
+            resource_selections?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             } | null;
         };
         /** HTTPValidationError */
@@ -661,11 +669,40 @@ export interface components {
             /** Tag */
             tag?: string | null;
         };
+        /** ResourceCategoriesResponse */
+        ResourceCategoriesResponse: {
+            actions: components["schemas"]["CatalogActions"];
+            /** Catalog */
+            catalog: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["ResourceCategory"];
+                };
+            };
+        };
         /**
-         * ResourceTierOption
-         * @description A resource tier option for a specific spawn role.
+         * ResourceCategory
+         * @description One independent resource choice of a spawn role, e.g. the resource tier or the GPU.
+         *
+         *     A term without a value for the category uses its default option, so the default
+         *     should be the safe choice (e.g. "No GPU").
          */
-        ResourceTierOption: {
+        ResourceCategory: {
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string;
+            /** Default Option */
+            default_option: string;
+            /** Options */
+            options: {
+                [key: string]: components["schemas"]["ResourceOption"];
+            };
+        };
+        /**
+         * ResourceOption
+         * @description An option of a resource category, e.g. a resource tier or a GPU model.
+         */
+        ResourceOption: {
             /** Display Name */
             display_name: string;
             /** Description */
@@ -676,26 +713,6 @@ export interface components {
             metadata?: {
                 [key: string]: string;
             } | null;
-        };
-        /**
-         * ResourceTierOptions
-         * @description A collection of resource tier options for a specific spawn role.
-         */
-        ResourceTierOptions: {
-            /** Default Tier */
-            default_tier: string;
-            /** Tiers */
-            tiers: {
-                [key: string]: components["schemas"]["ResourceTierOption"];
-            };
-        };
-        /** ResourceTiersResponse */
-        ResourceTiersResponse: {
-            actions: components["schemas"]["CatalogActions"];
-            /** Catalog */
-            catalog: {
-                [key: string]: components["schemas"]["ResourceTierOptions"];
-            };
         };
         /**
          * RoleActionsResponse
@@ -726,8 +743,13 @@ export interface components {
          * @description A selection of spawn options for a specific spawn role
          */
         SpawnRoleSelection: {
-            /** Resource Tier Name */
-            resource_tier_name: string;
+            /**
+             * Resource Selections
+             * @description Category name -> option name. A category without a value uses its default.
+             */
+            resource_selections?: {
+                [key: string]: string;
+            };
         };
         /**
          * StudentAccessPeriod
@@ -900,18 +922,23 @@ export interface components {
         };
         /**
          * UnavailableSelection
-         * @description A selected image family, image tag or resource tier that is not in the catalog.
+         * @description A selected image family, image tag or resource option that is not in the catalog.
          */
         UnavailableSelection: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "image_family" | "image_tag" | "resource_tier";
+            kind: "image_family" | "image_tag" | "resource_option";
             /** Name */
             name: string;
-            /** @description Set for resource tiers. */
+            /** @description Set for resource options. */
             spawn_role?: components["schemas"]["SpawnRole"] | null;
+            /**
+             * Category
+             * @description Set for resource options.
+             */
+            category?: string | null;
         };
         /** UserResponse */
         UserResponse: {
@@ -1502,7 +1529,7 @@ export interface operations {
             };
         };
     };
-    list_resources_v1_catalogs_resource_tiers_get: {
+    list_resources_v1_catalogs_resource_categories_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1517,7 +1544,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResourceTiersResponse"];
+                    "application/json": components["schemas"]["ResourceCategoriesResponse"];
                 };
             };
         };

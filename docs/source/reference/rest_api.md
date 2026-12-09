@@ -18,7 +18,7 @@ python scripts/export_openapi.py
 | Courses        | `GET/POST /courses`, `GET/DELETE /courses/{course_id}`, `GET/PATCH /courses/{course_id}/metadata`, `GET /courses/{course_id}/terms` |
 | Terms          | `POST/GET/DELETE /courses/{course_id}/terms/{term_id}`, `GET/PATCH /courses/{course_id}/terms/{term_id}/environment`, `GET/PUT/DELETE /courses/{course_id}/terms/{term_id}/student-join-link`, `POST /courses/{course_id}/terms/{term_id}/student-join-link/regenerate` |
 | Student join   | `GET/POST /student-join/{token}`                                           |
-| Infrastructure | `GET /catalogs/image-catalog`, `GET /catalogs/resource-tiers`             |
+| Infrastructure | `GET /catalogs/image-catalog`, `GET /catalogs/resource-categories`             |
 | Membership     | `GET/PATCH /lms/admins`, `GET/PATCH /lms/course-creators`, `GET/PATCH /courses/{course_id}/owners`, `GET/PATCH /courses/{course_id}/terms/{term_id}/{instructors,teaching-assistants,students,observers}` |
 | Roles          | `GET /roles/{role}/actions`                                                |
 | Current user   | `GET /me`                                                                  |

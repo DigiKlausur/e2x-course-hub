@@ -6,6 +6,7 @@ export function describeUnavailable({
   kind,
   name,
   spawn_role,
+  category,
 }: UnavailableSelection): string {
   const role = spawn_role ? spawnRoleLabels[spawn_role] : "";
   switch (kind) {
@@ -13,7 +14,7 @@ export function describeUnavailable({
       return `Notebook image '${name}' is no longer available.`;
     case "image_tag":
       return `Notebook image version '${name}' is no longer available.`;
-    case "resource_tier":
-      return `${role} Resources '${name}' are no longer available.`;
+    case "resource_option":
+      return `${role} ${category} option '${name}' is no longer available.`;
   }
 }

@@ -193,8 +193,14 @@ export function TermOverviewTab({ courseId, termId }: Props) {
     updateEnvironment.mutate({ image: selection });
   };
 
-  const handleResourceConfirm = (role: SpawnRole, tier: string) => {
-    updateEnvironment.mutate({ resources: { [role]: tier } });
+  const handleResourceConfirm = (
+    role: SpawnRole,
+    category: string,
+    option: string,
+  ) => {
+    updateEnvironment.mutate({
+      resource_selections: { [role]: { [category]: option } },
+    });
   };
 
   if (termLoading) return <p className="text-gray-500">Loading…</p>;
@@ -270,7 +276,7 @@ export function TermOverviewTab({ courseId, termId }: Props) {
           title="Semester Runtime"
           description={termActionText.environment.select.description}
           imageSelection={term?.environment.image}
-          resourcesSelection={term?.environment.resources}
+          resourceSelections={term?.environment.resource_selections}
           imageCatalog={imageCatalog?.catalog}
           resourceCatalog={resourceCatalog?.catalog}
           canEdit={term?.actions.environment.select ?? false}

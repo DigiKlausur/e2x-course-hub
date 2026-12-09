@@ -33,11 +33,12 @@ export const lmsActionText = {
       title: "Resources",
       view: {
         label: "View resource catalog",
-        description: "See the resource tiers that courses can choose from.",
+        description: "See the resource options that courses can choose from.",
       },
       manage: {
         label: "Manage resource catalog",
-        description: "Change the resource tiers that courses can choose from.",
+        description:
+          "Change the resource options that courses can choose from.",
       },
     },
   },

@@ -15,7 +15,7 @@
  * FastAPI faithfully emits `propertyNames: {$ref: SpawnRole}` for them, but
  * openapi-typescript discards `propertyNames` and widens the result to an open
  * `{ [key: string]: T }` index signature. Under that signature `catalog.student`
- * type-checks as a guaranteed `ResourceTierOptions` even when the key is absent,
+ * type-checks as a guaranteed entry even when the key is absent,
  * and a typo like `catalog.studnet` type-checks too. Re-narrowing to the
  * generated `SpawnRole` union restores both checks. The union itself still comes
  * from the schema, so adding a spawn role on the backend propagates here.
@@ -37,18 +37,22 @@ export type SpawnRoleSelection = Schemas["SpawnRoleSelection"];
 /** A selection that is no longer in the catalog, so notebook servers cannot use it. */
 export type UnavailableSelection = Schemas["UnavailableSelection"];
 
-export type ResourcesSelection = PartialSpawnRoleMap<string>;
+/** Per spawn role: resource category name → option name. */
+export type ResourceSelections = PartialSpawnRoleMap<Record<string, string>>;
 
 // ── Environment ──────────────────────────────────────────────────────
-export type Environment = Omit<Schemas["Environment"], "resources"> & {
-  resources: ResourcesSelection;
+export type Environment = Omit<
+  Schemas["Environment"],
+  "resource_selections"
+> & {
+  resource_selections: ResourceSelections;
 };
 
 export type EnvironmentUpdate = Omit<
   Schemas["EnvironmentUpdate"],
-  "resources"
+  "resource_selections"
 > & {
-  resources?: ResourcesSelection | null;
+  resource_selections?: ResourceSelections | null;
 };
 
 // ── Courses ──────────────────────────────────────────────────────────
@@ -113,17 +117,18 @@ export type MembershipPatch = Schemas["MembershipPatch"];
 export type TagInfo = Schemas["ImageTagInfo"];
 export type ImageFamily = Schemas["ImageFamilyOption"];
 export type ImageCatalog = Schemas["ImageFamilyOptions"];
-export type ResourceTier = Schemas["ResourceTierOption"];
-export type ResourceTiers = Schemas["ResourceTierOptions"];
+export type ResourceOption = Schemas["ResourceOption"];
+export type ResourceCategory = Schemas["ResourceCategory"];
 
-export type ResourceCatalog = SpawnRoleMap<ResourceTiers>;
+/** Per spawn role: resource category name → category. */
+export type ResourceCatalog = SpawnRoleMap<Record<string, ResourceCategory>>;
 
 export type CatalogActions = Schemas["CatalogActions"];
 
 export type ImageCatalogResponse = Schemas["ImageCatalogResponse"];
 
 export type ResourceCatalogResponse = Omit<
-  Schemas["ResourceTiersResponse"],
+  Schemas["ResourceCategoriesResponse"],
   "catalog"
 > & {
   catalog: ResourceCatalog;

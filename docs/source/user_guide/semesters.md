@@ -39,17 +39,17 @@ The **Overview** tab shows:
 
 ## Change the semester runtime
 
-The semester runtime has three parts:
+The semester runtime has these parts:
 
-| Setting               | Meaning                                                           |
-| --------------------- | ----------------------------------------------------------------- |
-| **Notebook Image**    | The image family and version notebook servers start from, such as a data science image. |
-| **Student Resources** | The resource tier (CPU, memory, …) of the student environment.    |
-| **Grader Resources**  | The resource tier of the grader environment.                      |
+| Setting                     | Meaning                                                     |
+| --------------------------- | ----------------------------------------------------------- |
+| **Notebook Image**          | The image family and version notebook servers start from, such as a data science image. |
+| **Student** / **Grader** resources | One setting per resource category and environment, such as **Student Resources** (CPU, memory, …) or **Grader GPU**. |
 
-The images and resource tiers you can choose from come from the infrastructure
+The images, resource categories and their options come from the infrastructure
 catalog. They are defined by the administrators of the deployment, not in the course
-service.
+service. A semester without a choice for a category, for example one the administrators
+added later, uses the category's default.
 
 Course owners and instructors can click **Change** next to a setting in **Semester
 Runtime**. The change only affects this semester. It applies to notebook servers that
