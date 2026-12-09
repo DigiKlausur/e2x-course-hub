@@ -43,8 +43,8 @@ class EnvironmentUpdate(BaseModel):
         description="A workspace preset whose image and resources replace the term's.",
     )
     image: PartialImageSelection | None = None
-    resource_selections: dict[SpawnRole, dict[str, str]] | None = Field(
+    resource_selections: dict[SpawnRole, dict[str, str | None]] | None = Field(
         default=None,
         description="Per spawn role: category name -> option name. Only the categories "
-        "given are changed.",
+        "given are changed; null resets a category to the catalog's default.",
     )

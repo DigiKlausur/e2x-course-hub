@@ -165,6 +165,37 @@ def test_set_term_resources_on_a_term_without_stored_values(repository):
     assert _student_resources(repository, "t1") == {"gpu": "l40s"}
 
 
+def test_set_term_resources_none_resets_a_category_to_the_default(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "t1", make_term())
+
+    _course_api(repository).set_term_resources(
+        OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": None}}
+    )
+
+    assert _student_resources(repository, "t1") == {"tier": "small"}
+
+
+def test_set_term_resources_none_clears_a_category_the_catalog_no_longer_has(repository):
+    repository.create_course(make_course())
+    repository.add_term(
+        "c1",
+        "t1",
+        TermConfig(
+            image=IMAGE,
+            spawn_role_selections={
+                SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"retired": "x"})
+            },
+        ),
+    )
+
+    _course_api(repository).set_term_resources(
+        OWNER, "c1", "t1", {SpawnRole.STUDENT: {"retired": None}}
+    )
+
+    assert _student_resources(repository, "t1") == {}
+
+
 def test_set_term_resources_rejects_an_unknown_option(repository):
     repository.create_course(make_course())
     repository.add_term("c1", "t1", make_term())

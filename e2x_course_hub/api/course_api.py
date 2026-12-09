@@ -417,7 +417,7 @@ class CourseAPI(BaseAPI):
         user: UserLike,
         course_id: str,
         term_id: str,
-        resource_selections: dict[SpawnRole, dict[str, str]],
+        resource_selections: dict[SpawnRole, dict[str, str | None]],
         session: Optional[Session] = None,
     ):
         """Set resource options for the specified term; categories not given stay as they are.
@@ -426,18 +426,22 @@ class CourseAPI(BaseAPI):
             user: The user setting the term resources
             course_id: The course ID
             term_id: The term ID
-            resource_selections: Per spawn role, the category name -> option name to set
+            resource_selections: Per spawn role, the category name -> option name to set;
+                None removes the stored choice, so the category uses the catalog's default
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
         for spawn_role, changes in resource_selections.items():
             current = term.get_spawn_role_selection(spawn_role).resource_selections
             role_options = self.infrastructure_options.get_spawn_role_options(spawn_role)
+            updated = dict(current)
             for category_name, option_name in changes.items():
+                if option_name is None:
+                    updated.pop(category_name, None)
+                    continue
                 if current.get(category_name) != option_name:
                     role_options.assert_resource_option_exists(category_name, option_name)
-            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_selections={**current, **changes}
-            )
+                updated[category_name] = option_name
+            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(resource_selections=updated)
         self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_EDIT_ACCESS_PERIOD)
