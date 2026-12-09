@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
+from .catalog import WorkspacePreset
 from .selection import ImageSelection, SpawnRoleSelection, SpawnSelection
 from .types import SpawnRole
 
@@ -73,6 +74,15 @@ class TermConfig(StudentAccessPeriod):
         ...,
         description="Per-spawn role selection configuration.",
     )
+    preset_name: str | None = Field(
+        default=None,
+        description="Name of the workspace preset the setup is based on. A label only: "
+        "spawning uses the values above. Empty for a custom setup.",
+    )
+    preset_snapshot: WorkspacePreset | None = Field(
+        default=None,
+        description="The preset as it was when it was picked, to compare the setup with.",
+    )
 
     # Hidden from the API schema: TermConfig is only used as request input, and
     # the term responses expose created_at themselves.
@@ -120,8 +130,11 @@ class CourseConfig(BaseModel):
         description="Per-term configuration.",
     )
 
-    def get_latest_term(self) -> TermConfig | None:
-        """The most recently created term, which a new term copies; None without terms."""
+    def get_latest_term_id(self) -> str | None:
+        """The ID of the most recently created term, which a new term copies; None without
+        terms."""
         if not self.terms:
             return None
-        return max(self.terms.values(), key=lambda term: term.created_at or _UNKNOWN_CREATION)
+        return max(
+            self.terms, key=lambda term_id: self.terms[term_id].created_at or _UNKNOWN_CREATION
+        )

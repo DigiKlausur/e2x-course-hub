@@ -163,6 +163,57 @@ class InvalidUsernamesError(APIError):
         super().__init__(detail=detail, usernames=usernames, hints=hints)
 
 
+class WorkspacePresetNotFoundError(APIError):
+    """
+    Error raised when a workspace preset is not in the infrastructure catalog.
+    """
+
+    status_code: int = 404
+    type_uri: str = "urn:e2x-course-hub:workspace-preset-not-found"
+    title: str = "Workspace Preset Not Found"
+
+    def __init__(self, preset_name: str):
+        """
+        :param preset_name: The name of the preset that was not found.
+        """
+        detail = f"Workspace preset '{preset_name}' was not found in the infrastructure catalog."
+        super().__init__(detail=detail, preset_name=preset_name)
+
+
+class WorkspacePresetRequiredError(APIError):
+    """
+    Error raised when a new term cannot copy the latest term, so a preset must be picked.
+
+    That is the case for the first term of a course, and when the latest term uses values
+    the catalog no longer offers.
+    """
+
+    status_code: int = 422
+    type_uri: str = "urn:e2x-course-hub:workspace-preset-required"
+    title: str = "Workspace Preset Required"
+
+    def __init__(
+        self,
+        latest_term_id: Optional[str] = None,
+        unavailable: Optional[list[dict]] = None,
+    ):
+        """
+        :param latest_term_id: The latest term, if it could not be copied; empty for a
+            course without terms.
+        :param unavailable: What the latest term uses that the catalog no longer offers.
+        """
+        if latest_term_id is None:
+            detail = "Pick a workspace preset for the first semester of the course."
+        else:
+            detail = (
+                f"The setup of '{latest_term_id}' is no longer fully available, "
+                "so pick a workspace preset."
+            )
+        super().__init__(
+            detail=detail, latest_term_id=latest_term_id, unavailable=unavailable or []
+        )
+
+
 class ImageTagNotFoundError(APIError):
     """
     Error raised when a specified image tag is not found in the infrastructure catalog.

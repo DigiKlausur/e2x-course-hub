@@ -16,6 +16,8 @@ from ..errors import (
     StudentJoinLinkInvalidError,
     TermExistsError,
     TermNotFoundError,
+    WorkspacePresetNotFoundError,
+    WorkspacePresetRequiredError,
 )
 from ..schema.catalog import InfrastructureCatalogOptions
 from ..schema.course import (
@@ -59,15 +61,43 @@ class CourseAPI(BaseAPI):
     def infrastructure_options(self) -> InfrastructureCatalogOptions:
         return self._infrastructure_catalog_provider.get_infrastructure_catalog()
 
-    def _setup_for_new_term(self, course: CourseConfig) -> TermConfig:
-        """The setup a new term starts with: a copy of the latest term's, but with the
-        image family's current default tag, so a new term never starts on an old image.
-
-        A course without terms gets the catalog defaults. A value the catalog no longer
-        offers is copied as is and shows up as unavailable in the new term.
-        """
+    def _setup_from_preset(self, preset_name: str) -> TermConfig:
+        """A setup with the preset's values, labelled with the preset and its snapshot."""
         catalog = self.infrastructure_options
-        latest = course.get_latest_term()
+        preset = catalog.workspace_presets.get(preset_name)
+        if preset is None:
+            raise WorkspacePresetNotFoundError(preset_name)
+        return TermConfig(
+            image=catalog.resolve_image_selection(preset.image),
+            spawn_role_selections=preset.spawn_role_selections,
+            preset_name=preset_name,
+            preset_snapshot=preset,
+        )
+
+    def _setup_for_new_term(self, course: CourseConfig, preset_name: str | None) -> TermConfig:
+        """The setup a new term starts with.
+
+        With a preset, the preset's. Otherwise a copy of the latest term's, including its
+        preset label and snapshot, but with the image family's current default tag, so a
+        new term never starts on an old image.
+
+        If the catalog has presets, the first term of a course and a term whose latest term
+        uses values the catalog no longer offers must pick one. Without presets, the first
+        term gets the catalog defaults, and unavailable values are copied as is.
+        """
+        if preset_name is not None:
+            return self._setup_from_preset(preset_name)
+        catalog = self.infrastructure_options
+        latest_id = course.get_latest_term_id()
+        latest = course.terms[latest_id] if latest_id is not None else None
+        if catalog.workspace_presets:
+            if latest is None:
+                raise WorkspacePresetRequiredError()
+            unavailable = catalog.find_unavailable(latest.image, latest.spawn_role_selections)
+            if unavailable:
+                raise WorkspacePresetRequiredError(
+                    latest_id, [item.model_dump(mode="json") for item in unavailable]
+                )
         if latest is None:
             return TermConfig(
                 image=catalog.get_default_image_selection(),
@@ -85,6 +115,8 @@ class CourseAPI(BaseAPI):
                 tag=family.default_tag if family else latest.image.tag,
             ),
             spawn_role_selections=latest.spawn_role_selections,
+            preset_name=latest.preset_name,
+            preset_snapshot=latest.preset_snapshot,
         )
 
     def _get_course(self, course_id: str, session: Optional[Session] = None) -> CourseConfig:
@@ -249,26 +281,30 @@ class CourseAPI(BaseAPI):
         course_id: str,
         term_id: str,
         access_period: Optional[StudentAccessPeriod] = None,
+        preset_name: Optional[str] = None,
         session: Optional[Session] = None,
     ) -> TermConfig:
-        """Add a new term that copies the setup of the course's latest term.
+        """Add a new term with a preset's setup, or a copy of the latest term's.
 
-        See `_setup_for_new_term` for what is copied.
+        See `_setup_for_new_term` for what is copied and when a preset is required.
 
         Args:
             user: The user adding the term
             course_id: The course ID
             term_id: The term ID
             access_period: When students may spawn the term; empty means no limit
+            preset_name: The workspace preset to start from; empty to copy the latest term
         Raises:
             TermExistsError: If a term with the same ID already exists
+            WorkspacePresetNotFoundError: If the preset is not in the catalog
+            WorkspacePresetRequiredError: If no preset is given but one is required
         Returns:
             The TermConfig object for the newly added term
         """
         course = self._get_course(course_id, session=session)
         if term_id in course.terms:
             raise TermExistsError(course_id, term_id)
-        term = self._setup_for_new_term(course)
+        term = self._setup_for_new_term(course, preset_name)
         if access_period is not None:
             term.student_access_start = access_period.student_access_start
             term.student_access_end = access_period.student_access_end
@@ -344,15 +380,37 @@ class CourseAPI(BaseAPI):
             image_selection: The image selection object containing the new image information
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
-        resolved_image_selection = ImageSelection(
-            family=image_selection.family,
-            tag=image_selection.tag
-            or self.infrastructure_options.image_family_options.families[
-                image_selection.family
-            ].default_tag,
-        )
-        self.infrastructure_options.assert_image_selection_exists(resolved_image_selection)
-        term.image = resolved_image_selection
+        term.image = self.infrastructure_options.resolve_image_selection(image_selection)
+        self.course_repository.update_course(course_id, course, session=session)
+
+    @require_permission(CoursePermission.TERM_SELECT_IMAGE)
+    @require_permission(CoursePermission.TERM_SELECT_RESOURCES)
+    def set_term_preset(
+        self,
+        user: UserLike,
+        course_id: str,
+        term_id: str,
+        preset_name: str,
+        session: Optional[Session] = None,
+    ):
+        """Replace the term's image and resources with a workspace preset's.
+
+        The term is labelled with the preset and keeps a snapshot of it, to compare with.
+
+        Args:
+            user: The user picking the preset
+            course_id: The course ID
+            term_id: The term ID
+            preset_name: The name of the preset in the catalog
+        Raises:
+            WorkspacePresetNotFoundError: If the preset is not in the catalog
+        """
+        course, term = self._get_course_and_term(course_id, term_id, session=session)
+        setup = self._setup_from_preset(preset_name)
+        term.image = setup.image
+        term.spawn_role_selections = setup.spawn_role_selections
+        term.preset_name = setup.preset_name
+        term.preset_snapshot = setup.preset_snapshot
         self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_SELECT_RESOURCES)

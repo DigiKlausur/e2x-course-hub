@@ -27,8 +27,15 @@ async def create_term(
     term_assembler: TermAssemblerDep,
     body: CreateTermRequest | None = None,
 ):
-    access_period = body.access_period if body else None
-    added_term = course_api.add_term(user, course_id, term_id, access_period, session=session)
+    body = body or CreateTermRequest()
+    added_term = course_api.add_term(
+        user,
+        course_id,
+        term_id,
+        body.access_period,
+        preset_name=body.preset_name,
+        session=session,
+    )
     return term_assembler.detail(course_id, term_id, added_term)
 
 
@@ -73,6 +80,9 @@ async def patch_term_environment(
     session: DBSession,
     term_assembler: TermAssemblerDep,
 ) -> Environment:
+    # The preset first, so single values in the same request adjust it.
+    if update.preset_name is not None:
+        course_api.set_term_preset(user, course_id, term_id, update.preset_name, session=session)
     if update.image is not None:
         course_api.set_term_image(user, course_id, term_id, update.image, session=session)
     if update.resource_selections is not None:

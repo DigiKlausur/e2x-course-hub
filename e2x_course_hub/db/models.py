@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -60,6 +60,11 @@ class TermRow(Base):
 
     image_family: Mapped[str]
     image_tag: Mapped[str]
+
+    # The workspace preset the setup is based on, and the preset as it was when picked
+    # (a WorkspacePreset as JSON). Both empty for a custom setup.
+    preset_name: Mapped[Optional[str]]
+    preset_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
 
     # When students may spawn this term; empty means no limit on that side.
     student_access_start: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)

@@ -26,9 +26,18 @@ class TermDetailResponse(BaseModel):
 
 
 class CreateTermRequest(BaseModel):
-    """Request body for creating a term. The term's environment is copied from the latest term."""
+    """Request body for creating a term.
+
+    The term's environment comes from the preset, or is copied from the latest term. If the
+    catalog has presets, the first term and a term whose latest term is no longer fully
+    available must name one.
+    """
 
     access_period: StudentAccessPeriod | None = None
+    preset_name: str | None = Field(
+        default=None,
+        description="The workspace preset to start from. Empty to copy the latest term.",
+    )
 
 
 class StudentJoinLinkUpdate(BaseModel):

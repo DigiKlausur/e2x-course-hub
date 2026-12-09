@@ -7,6 +7,7 @@ from ..schema.catalog import (
     ImageFamilyOptions,
     InfrastructureCatalogOptions,
     ResourceCategory,
+    WorkspacePreset,
 )
 from ..schema.types import SpawnRole
 from .infrastructure_permissions import INFRASTRUCTURE_ROLE_PERMISSIONS, InfrastructurePermission
@@ -31,3 +32,8 @@ class InfrastructureAPI(BaseAPI):
             spawn_role: role_options.resource_categories
             for spawn_role, role_options in self.infrastructure_options.spawn_role_options.items()
         }
+
+    # Presets bundle images and resources; they are viewed with the resource catalog.
+    @require_permission(InfrastructurePermission.LMS_VIEW_RESOURCE_CATALOG)
+    def list_workspace_presets(self, user: UserLike) -> dict[str, WorkspacePreset]:
+        return self.infrastructure_options.workspace_presets

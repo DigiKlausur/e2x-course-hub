@@ -64,12 +64,26 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
 )
 
 
-class StubCatalogProvider:
-    """Provides the test catalog in place of the infrastructure spawner."""
+DATA_PRESET = {
+    "display_name": "Data",
+    "description": "For data analysis",
+    "image": {"family": "python"},
+    "spawn_role_selections": {SpawnRole.STUDENT: {"resource_selections": {"tier": "medium"}}},
+}
 
-    @classmethod
-    def get_infrastructure_catalog(cls) -> InfrastructureCatalogOptions:
-        return CATALOG
+CATALOG_WITH_PRESETS = InfrastructureCatalogOptions.model_validate(
+    {**CATALOG.model_dump(), "workspace_presets": {"data": DATA_PRESET}}
+)
+
+
+class StubCatalogProvider:
+    """Provides a test catalog in place of the infrastructure spawner."""
+
+    def __init__(self, catalog: InfrastructureCatalogOptions = CATALOG):
+        self._catalog = catalog
+
+    def get_infrastructure_catalog(self) -> InfrastructureCatalogOptions:
+        return self._catalog
 
 
 def make_term(**fields) -> TermConfig:

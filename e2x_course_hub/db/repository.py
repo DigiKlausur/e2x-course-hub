@@ -69,7 +69,15 @@ class CourseRepository:
             student_access_start=row.student_access_start,
             student_access_end=row.student_access_end,
             created_at=row.created_at,
+            preset_name=row.preset_name,
+            preset_snapshot=row.preset_snapshot,
         )
+
+    @staticmethod
+    def _snapshot_to_json(config: TermConfig) -> Optional[dict]:
+        if config.preset_snapshot is None:
+            return None
+        return config.preset_snapshot.model_dump(mode="json")
 
     @staticmethod
     def _course_row_to_config(row: CourseRow) -> CourseConfig:
@@ -134,6 +142,8 @@ class CourseRepository:
             student_access_start=config.student_access_start,
             student_access_end=config.student_access_end,
             created_at=datetime.now(timezone.utc),
+            preset_name=config.preset_name,
+            preset_snapshot=CourseRepository._snapshot_to_json(config),
             resource_selections=CourseRepository._build_term_resource_selections(config),
         )
 
@@ -306,6 +316,8 @@ class CourseRepository:
 
                 term.student_access_start = config.student_access_start
                 term.student_access_end = config.student_access_end
+                term.preset_name = config.preset_name
+                term.preset_snapshot = self._snapshot_to_json(config)
 
                 # Replace resource selections.
                 term.resource_selections.clear()

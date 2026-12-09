@@ -20,9 +20,14 @@ class Environment(BaseModel):
 class EnvironmentUpdate(BaseModel):
     """Request body for updating the environment configuration of a term.
 
-    Without an image tag, the term gets the family's default tag.
+    Without an image tag, the term gets the family's default tag. A preset is applied
+    first, so the other fields adjust it.
     """
 
+    preset_name: str | None = Field(
+        default=None,
+        description="A workspace preset whose image and resources replace the term's.",
+    )
     image: PartialImageSelection | None = None
     resource_selections: dict[SpawnRole, dict[str, str]] | None = Field(
         default=None,

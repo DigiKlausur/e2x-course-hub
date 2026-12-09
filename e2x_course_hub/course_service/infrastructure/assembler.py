@@ -1,9 +1,9 @@
 from e2x_hub_rbac.auth import PermissionChecker
 
-from ...schema.catalog import ImageFamilyOptions, ResourceCategory
+from ...schema.catalog import ImageFamilyOptions, ResourceCategory, WorkspacePreset
 from ...schema.types import SpawnRole
 from ..actions import LmsActions, lms_actions, user_can
-from .schemas import ImageCatalogResponse, ResourceCategoriesResponse
+from .schemas import ImageCatalogResponse, ResourceCategoriesResponse, WorkspacePresetsResponse
 
 
 class InfrastructureAssembler:
@@ -23,4 +23,11 @@ class InfrastructureAssembler:
     ) -> ResourceCategoriesResponse:
         return ResourceCategoriesResponse(
             actions=self._lms_actions().catalogs.resources, catalog=resource_categories
+        )
+
+    def workspace_presets(
+        self, workspace_presets: dict[str, WorkspacePreset]
+    ) -> WorkspacePresetsResponse:
+        return WorkspacePresetsResponse(
+            actions=self._lms_actions().catalogs.resources, catalog=workspace_presets
         )

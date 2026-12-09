@@ -2,9 +2,17 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
-from conftest import IMAGE, SELECTIONS, StubCatalogProvider, make_course, make_term
+from conftest import (
+    CATALOG_WITH_PRESETS,
+    IMAGE,
+    SELECTIONS,
+    StubCatalogProvider,
+    make_course,
+    make_term,
+)
 
 from e2x_course_hub.api.course_api import CourseAPI
+from e2x_course_hub.errors import WorkspacePresetNotFoundError, WorkspacePresetRequiredError
 from e2x_course_hub.schema.catalog import UnknownResourceOptionError
 from e2x_course_hub.schema.course import StudentAccessPeriod, TermConfig
 from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
@@ -63,6 +71,75 @@ def test_new_term_copies_a_value_the_catalog_no_longer_offers(repository):
     assert term.spawn_role_selections[SpawnRole.STUDENT].resource_selections == {"tier": "retired"}
 
 
+def _preset_api(repository) -> CourseAPI:
+    return CourseAPI(repository, StubCatalogProvider(CATALOG_WITH_PRESETS))
+
+
+def test_first_term_must_pick_a_preset_if_the_catalog_has_presets(repository):
+    repository.create_course(make_course())
+
+    with pytest.raises(WorkspacePresetRequiredError) as error:
+        _preset_api(repository).add_term(OWNER, "c1", "t1")
+
+    assert error.value.extra["latest_term_id"] is None
+
+
+def test_new_term_with_a_preset_gets_its_values_label_and_snapshot(repository):
+    repository.create_course(make_course())
+
+    term = _preset_api(repository).add_term(OWNER, "c1", "t1", preset_name="data")
+
+    assert term.image == ImageSelection(family="python", tag="2026-09")
+    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_selections == {"tier": "medium"}
+    assert term.preset_name == "data"
+    assert term.preset_snapshot == CATALOG_WITH_PRESETS.workspace_presets["data"]
+
+
+def test_new_term_must_pick_a_preset_if_the_latest_term_is_no_longer_available(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "latest", _term("2026-09", "retired"))
+
+    with pytest.raises(WorkspacePresetRequiredError) as error:
+        _preset_api(repository).add_term(OWNER, "c1", "new")
+
+    assert error.value.extra["latest_term_id"] == "latest"
+    assert error.value.extra["unavailable"] == [
+        {"kind": "resource_option", "name": "retired", "spawn_role": "student", "category": "tier"}
+    ]
+
+
+def test_new_term_copies_the_preset_label_and_snapshot_of_the_latest_term(repository):
+    repository.create_course(make_course())
+    api = _preset_api(repository)
+    api.add_term(OWNER, "c1", "latest", preset_name="data")
+
+    term = api.add_term(OWNER, "c1", "new")
+
+    assert term.preset_name == "data"
+    assert term.preset_snapshot == CATALOG_WITH_PRESETS.workspace_presets["data"]
+
+
+def test_unknown_preset_is_rejected(repository):
+    repository.create_course(make_course())
+
+    with pytest.raises(WorkspacePresetNotFoundError):
+        _preset_api(repository).add_term(OWNER, "c1", "t1", preset_name="gpu")
+
+
+def test_picking_a_preset_replaces_the_values_and_the_label(repository):
+    repository.create_course(make_course())
+    repository.add_term("c1", "t1", _term("2025-09", "small"))
+
+    _preset_api(repository).set_term_preset(OWNER, "c1", "t1", "data")
+
+    stored = repository.get_term("c1", "t1")
+    assert stored.image == ImageSelection(family="python", tag="2026-09")
+    assert stored.spawn_role_selections == {
+        SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": "medium"})
+    }
+    assert stored.preset_name == "data"
+
+
 def test_set_term_resources_changes_only_the_given_categories(repository):
     repository.create_course(make_course())
     repository.add_term("c1", "t1", make_term())
@@ -101,7 +178,7 @@ def test_latest_term_counts_terms_without_creation_date_as_oldest():
     dated = make_term(created_at=START)
     course = make_course(terms={"dated": dated, "undated": make_term()})
 
-    assert course.get_latest_term() == dated
+    assert course.get_latest_term_id() == "dated"
 
 
 def test_add_term_without_access_period_is_unrestricted(repository):

@@ -853,6 +853,27 @@
         }
       }
     },
+    "/v1/catalogs/workspace-presets": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "List Workspace Presets",
+        "operationId": "list_workspace_presets_v1_catalogs_workspace_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspacePresetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/lms/admins": {
       "get": {
         "tags": [
@@ -1888,11 +1909,23 @@
                 "type": "null"
               }
             ]
+          },
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "The workspace preset to start from. Empty to copy the latest term."
           }
         },
         "type": "object",
         "title": "CreateTermRequest",
-        "description": "Request body for creating a term. The term's environment is copied from the latest term."
+        "description": "Request body for creating a term.\n\nThe term's environment comes from the preset, or is copied from the latest term. If the\ncatalog has presets, the first term and a term whose latest term is no longer fully\navailable must name one."
       },
       "Environment": {
         "properties": {
@@ -1932,6 +1965,18 @@
       },
       "EnvironmentUpdate": {
         "properties": {
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "A workspace preset whose image and resources replace the term's."
+          },
           "image": {
             "anyOf": [
               {
@@ -1966,7 +2011,7 @@
         },
         "type": "object",
         "title": "EnvironmentUpdate",
-        "description": "Request body for updating the environment configuration of a term.\n\nWithout an image tag, the term gets the family's default tag."
+        "description": "Request body for updating the environment configuration of a term.\n\nWithout an image tag, the term gets the family's default tag. A preset is applied\nfirst, so the other fields adjust it."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2674,6 +2719,29 @@
             "type": "object",
             "title": "Spawn Role Selections",
             "description": "Per-spawn role selection configuration."
+          },
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "Name of the workspace preset the setup is based on. A label only: spawning uses the values above. Empty for a custom setup."
+          },
+          "preset_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspacePreset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The preset as it was when it was picked, to compare the setup with."
           }
         },
         "type": "object",
@@ -2942,6 +3010,65 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkspacePreset": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description",
+            "description": "What the preset is for."
+          },
+          "image": {
+            "$ref": "#/components/schemas/PartialImageSelection",
+            "description": "Without a tag, the image family's default tag is used."
+          },
+          "spawn_role_selections": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SpawnRoleSelection"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SpawnRole"
+            },
+            "type": "object",
+            "title": "Spawn Role Selections"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "description",
+          "image"
+        ],
+        "title": "WorkspacePreset",
+        "description": "A named workspace setup a term can start from: an image and resource options.\n\nA role or category the preset leaves out uses the category default, as in a term."
+      },
+      "WorkspacePresetsResponse": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/CatalogActions"
+          },
+          "catalog": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkspacePreset"
+            },
+            "type": "object",
+            "title": "Catalog"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actions",
+          "catalog"
+        ],
+        "title": "WorkspacePresetsResponse",
+        "description": "The workspace presets, in display order; empty if the provider defines none."
       }
     }
   }

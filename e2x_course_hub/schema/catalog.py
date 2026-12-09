@@ -260,6 +260,12 @@ class InfrastructureCatalogOptions(BaseModel):
                     )
         return unavailable
 
+    def resolve_image_selection(self, image: PartialImageSelection) -> ImageSelection:
+        """The image, with the family's default tag where no tag is given."""
+        self.image_family_options.assert_family_and_tag_exists(image.family, image.tag)
+        default_tag = self.image_family_options.families[image.family].default_tag
+        return ImageSelection(family=image.family, tag=image.tag or default_tag)
+
     def get_default_image_selection(self) -> ImageSelection:
         return ImageSelection(
             family=self.image_family_options.default_family,
