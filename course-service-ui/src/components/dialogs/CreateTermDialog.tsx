@@ -3,22 +3,31 @@ import { Modal } from "@components/ui/Modal";
 import { Button } from "@components/ui/Button";
 import { Alert } from "@components/ui/Alert";
 import { StudentAccessPeriodFields } from "@components/term/StudentAccessPeriodFields";
+import { PresetCards } from "@components/workspace/PresetCards";
+import { useImageCatalog, useWorkspacePresets } from "@hooks/catalog";
 import { getErrorMessage } from "@/lib/errorMessage";
 import {
   accessPeriodDraftError,
   fromAccessPeriodDraft,
   undecidedAccessPeriodDraft,
 } from "@domain/accessPeriod";
-import type { StudentAccessPeriod } from "@api/types";
+import { describeUnavailable } from "@domain/unavailable";
+import { createSemesterText, presetRequirement } from "@domain/workspaceSetup";
+import type { StudentAccessPeriod, TermSummaryResponse } from "@api/types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  existingTermIds: string[];
-  /** `accessPeriod` is `null` when student access is not restricted. */
+  /** The course's semesters: their IDs must not repeat, and the latest is copied. */
+  terms: TermSummaryResponse[];
+  /**
+   * `accessPeriod` is `null` when student access is not restricted; `presetName` is
+   * `null` to copy the latest semester's setup.
+   */
   onCreate: (
     termId: string,
     accessPeriod: StudentAccessPeriod | null,
+    presetName: string | null,
   ) => Promise<void>;
   isSubmitting: boolean;
   /** The error of the last failed create, shown at the top of the dialog. */
@@ -28,17 +37,26 @@ interface Props {
 export function CreateTermDialog({
   open,
   onClose,
-  existingTermIds,
+  terms,
   onCreate,
   isSubmitting,
   error,
 }: Props) {
   const [termId, setTermId] = useState("");
   const [accessPeriod, setAccessPeriod] = useState(undecidedAccessPeriodDraft);
+  const [presetName, setPresetName] = useState<string | null>(null);
+
+  const { data: presets } = useWorkspacePresets();
+  const { data: imageCatalog } = useImageCatalog();
+  const presetCatalog = presets?.catalog ?? {};
+  const { required: presetRequired, latest } = presetRequirement(
+    terms,
+    Object.keys(presetCatalog).length > 0,
+  );
 
   const normalizedExisting = useMemo(
-    () => new Set(existingTermIds.map((id) => id.trim().toLowerCase())),
-    [existingTermIds],
+    () => new Set(terms.map((term) => term.term_id.trim().toLowerCase())),
+    [terms],
   );
 
   const isDuplicate =
@@ -46,12 +64,16 @@ export function CreateTermDialog({
     normalizedExisting.has(termId.trim().toLowerCase());
   const isValidId = /^[A-Za-z0-9][A-Za-z0-9-_]+$/.test(termId.trim());
   const isValid =
-    isValidId && !isDuplicate && accessPeriodDraftError(accessPeriod) === null;
+    isValidId &&
+    !isDuplicate &&
+    accessPeriodDraftError(accessPeriod) === null &&
+    (!presetRequired || presetName !== null);
 
   const handleClose = () => {
     if (isSubmitting) return;
     setTermId("");
     setAccessPeriod(undecidedAccessPeriodDraft);
+    setPresetName(null);
     onClose();
   };
 
@@ -61,6 +83,7 @@ export function CreateTermDialog({
       await onCreate(
         termId.trim(),
         accessPeriod.restricted ? fromAccessPeriodDraft(accessPeriod) : null,
+        presetRequired ? presetName : null,
       );
     } catch {
       return; // Stay open; the error is shown through the `error` prop.
@@ -72,6 +95,7 @@ export function CreateTermDialog({
     <Modal
       open={open}
       onClose={handleClose}
+      wide={presetRequired}
       title="Create Semester"
       footer={
         <>
@@ -128,6 +152,37 @@ export function CreateTermDialog({
           onChange={setAccessPeriod}
           disabled={isSubmitting}
         />
+      </div>
+
+      <div className="mt-5">
+        <p className="block text-sm font-semibold mb-1.5">Workspace setup</p>
+        {presetRequired ? (
+          <>
+            {latest === null ? (
+              <p className="text-sm text-gray-600 mb-3">
+                {createSemesterText.firstSemester}
+              </p>
+            ) : (
+              <Alert variant="warning" className="mb-3">
+                {createSemesterText.latestUnavailable(latest.term_id)}{" "}
+                {latest.unavailable.map(describeUnavailable).join(" ")}{" "}
+                {createSemesterText.pickPreset}
+              </Alert>
+            )}
+            <PresetCards
+              presets={presetCatalog}
+              imageCatalog={imageCatalog?.catalog}
+              selected={presetName}
+              onSelect={setPresetName}
+            />
+          </>
+        ) : (
+          latest && (
+            <p className="text-sm text-gray-600">
+              {createSemesterText.copiesLatest(latest.term_id)}
+            </p>
+          )
+        )}
       </div>
     </Modal>
   );

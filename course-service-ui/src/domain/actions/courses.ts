@@ -69,7 +69,7 @@ export const courseActionText = {
     add: {
       label: "Create Semester",
       description:
-        "Add a new semester to this course. It starts with the runtime of the most recent semester.",
+        "Add a new semester to this course. It starts with the workspace setup of the most recent semester.",
     },
   },
   members: {

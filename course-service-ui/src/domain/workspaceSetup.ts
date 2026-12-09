@@ -5,6 +5,7 @@ import type {
   ResourceCatalog,
   ResourceSelections,
   SpawnRole,
+  TermSummaryResponse,
   WorkspacePreset,
   WorkspaceSetupStatus,
 } from "@api/types";
@@ -101,6 +102,37 @@ export const workspaceSetupText = {
   basedOn: "Based on",
   changed: "· changed",
   changesApply: "Changes apply to servers started after saving.",
+};
+
+/**
+ * Whether a new semester must pick a preset, as the backend decides it: only if the
+ * catalog has presets, and the course has no semester yet or its latest semester (by
+ * creation date, undated ones oldest) uses values the catalog no longer offers.
+ */
+export function presetRequirement(
+  terms: TermSummaryResponse[],
+  hasPresets: boolean,
+): { required: boolean; latest: TermSummaryResponse | null } {
+  const latest = terms.reduce<TermSummaryResponse | null>(
+    (newest, term) =>
+      newest === null || (term.created_at ?? "") > (newest.created_at ?? "")
+        ? term
+        : newest,
+    null,
+  );
+  const stale = (latest?.unavailable ?? []).length > 0;
+  return { required: hasPresets && (latest === null || stale), latest };
+}
+
+export const createSemesterText = {
+  firstSemester:
+    "Pick a workspace setup for the first semester of this course.",
+  latestUnavailable: (termId: string) =>
+    `The setup of ${termId} is no longer fully available:`,
+  pickPreset: "Pick a workspace setup for the new semester.",
+  copiesLatest: (termId: string) =>
+    `Starts with the workspace setup of ${termId}, with the current version of ` +
+    "its image. You can change it afterwards.",
 };
 
 /** The hint under a value that the provider's current preset sets differently. */

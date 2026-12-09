@@ -64,17 +64,20 @@ export function CourseOverviewTab({ courseId }: Props) {
   if (!course) return null;
 
   const terms = course.terms;
-  const termIds = terms.map((term) => term.term_id);
   const canAddTerm = course.actions.terms.add;
   const semesterColumns = buildSemesterColumns(courseId);
 
   const handleCreate = async (
     termId: string,
     accessPeriod: StudentAccessPeriod | null,
+    presetName: string | null,
   ) => {
     await createTerm.mutateAsync({
       termId,
-      termConfig: accessPeriod ? { access_period: accessPeriod } : {},
+      termConfig: {
+        ...(accessPeriod ? { access_period: accessPeriod } : {}),
+        ...(presetName ? { preset_name: presetName } : {}),
+      },
     });
     navigate(`/course/${courseId}/term/${termId}`);
   };
@@ -91,7 +94,7 @@ export function CourseOverviewTab({ courseId }: Props) {
               setDialogOpen(false);
               createTerm.reset();
             }}
-            existingTermIds={termIds}
+            terms={terms}
             onCreate={handleCreate}
             isSubmitting={createTerm.isPending}
             error={createTerm.error}
