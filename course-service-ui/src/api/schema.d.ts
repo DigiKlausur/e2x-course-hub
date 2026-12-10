@@ -589,11 +589,11 @@ export interface components {
             image?: components["schemas"]["PartialImageSelection"] | null;
             /**
              * Resource Selections
-             * @description Per spawn role: category name -> option name. Only the categories given are changed.
+             * @description Per spawn role: category name -> option name. Only the categories given are changed; null resets a category to the catalog's default.
              */
             resource_selections?: {
                 [key: string]: {
-                    [key: string]: string;
+                    [key: string]: string | null;
                 };
             } | null;
         };
@@ -637,7 +637,7 @@ export interface components {
         };
         /**
          * ImageSelection
-         * @description A selection of an image family and an optional tag.
+         * @description A selection of an image family and a tag; PartialImageSelection has an optional tag.
          */
         ImageSelection: {
             /** Family */
