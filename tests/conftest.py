@@ -68,7 +68,10 @@ DATA_PRESET = {
     "display_name": "Data",
     "description": "For data analysis",
     "image": {"family": "python"},
-    "spawn_role_selections": {SpawnRole.STUDENT: {"resource_selections": {"tier": "medium"}}},
+    "spawn_role_selections": {
+        SpawnRole.STUDENT: {"resource_selections": {"tier": "medium", "gpu": "none"}},
+        SpawnRole.GRADER: {"resource_selections": {"tier": "small", "gpu": "none"}},
+    },
 }
 
 CATALOG_WITH_PRESETS = InfrastructureCatalogOptions.model_validate(

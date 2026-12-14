@@ -94,8 +94,10 @@ A resource category is one independent choice per spawn role, such as the resour
 (Small / Medium / Large) or the GPU. A term picks one option per category.
 
 A workspace preset is a named starting point for a term, such as "Data" or "GPU": an
-image plus resource options per role. Like a term, it may leave out a role or category,
-which then uses the category default. A provider without presets leaves the field out.
+image plus resource options per role. Unlike a term, a preset must select an option for
+every category of every spawn role, so it is fully explicit. A preset snapshot stored
+with a term may predate a category; there, as in a term, a missing category uses its
+default. A provider without presets leaves the field out.
 
 Everything else a spawn needs (environment variables, mounts, …) is decided by the
 provider per spawn role; the course hub never sees it.
@@ -111,7 +113,8 @@ Guarantees, enforced at construction time:
 - Every `default_*` refers to an entry that exists — a typo fails the load, with a
   message listing the valid keys.
 - Every workspace preset uses only image families, tags, roles, categories and options
-  that exist in the catalog — otherwise the load fails, naming the preset.
+  that exist in the catalog, and selects an option for every category of every spawn
+  role — otherwise the load fails, naming the preset.
 - All models are `frozen` and `extra="forbid"` — immutable, and unknown keys are rejected.
 
 

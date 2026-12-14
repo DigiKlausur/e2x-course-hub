@@ -34,6 +34,15 @@ class UnknownResourceOptionError(CatalogError):
         )
 
 
+class MissingResourceOptionsError(CatalogError):
+    """Raised when a selection leaves out resource categories of a spawn role."""
+
+    def __init__(self, spawn_role: str, category_names: list[str]):
+        super().__init__(
+            f"Missing resource options for spawn role '{spawn_role}': {', '.join(category_names)}."
+        )
+
+
 class UnknownImageFamilyError(CatalogError):
     """Raised when an image family is not found in the catalog."""
 
@@ -112,6 +121,13 @@ class SpawnRoleOptions(BaseModel):
         if option_name not in self.resource_categories[category_name].options:
             raise UnknownResourceOptionError(category_name, option_name)
 
+    def assert_all_categories_selected(
+        self, spawn_role: SpawnRole, resource_selections: dict[str, str]
+    ) -> None:
+        missing = [name for name in self.resource_categories if name not in resource_selections]
+        if missing:
+            raise MissingResourceOptionsError(spawn_role, missing)
+
     def resolve_resource_selections(self, resource_selections: dict[str, str]) -> dict[str, str]:
         """The option of every category: the selected one, or the default without a value.
 
@@ -180,7 +196,9 @@ class ImageFamilyOptions(BaseModel):
 class WorkspacePreset(BaseModel):
     """A named workspace setup a term can start from: an image and resource options.
 
-    A role or category the preset leaves out uses the category default, as in a term.
+    In a catalog, a preset selects an option for every category of every spawn role
+    (checked by InfrastructureCatalogOptions). A snapshot stored with a term may predate
+    a category; there, as in a term, a category without a value uses its default.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -205,7 +223,7 @@ class InfrastructureCatalogOptions(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _presets_must_use_catalog_values(self) -> Self:
+    def _presets_must_be_complete_and_use_catalog_values(self) -> Self:
         for name, preset in self.workspace_presets.items():
             try:
                 self.image_family_options.assert_family_and_tag_exists(
@@ -215,6 +233,9 @@ class InfrastructureCatalogOptions(BaseModel):
                     role_options = self.get_spawn_role_options(role)
                     for category, option in selection.resource_selections.items():
                         role_options.assert_resource_option_exists(category, option)
+                for role, role_options in self.spawn_role_options.items():
+                    selection = preset.spawn_role_selections.get(role, SpawnRoleSelection())
+                    role_options.assert_all_categories_selected(role, selection.resource_selections)
             except CatalogError as error:
                 raise ValueError(f"workspace preset '{name}': {error}") from error
         return self

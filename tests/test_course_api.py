@@ -25,6 +25,8 @@ START = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
 
 OWNER = SimpleNamespace(username="owner", groups=["lms.course.c1.course-owner"])
 
+DATA = CATALOG_WITH_PRESETS.workspace_presets["data"]
+
 
 def _course_api(repository) -> CourseAPI:
     return CourseAPI(repository, StubCatalogProvider())
@@ -94,7 +96,7 @@ def test_new_term_with_a_preset_gets_its_values_label_and_snapshot(repository):
     term = _preset_api(repository).add_term(OWNER, "c1", "t1", preset_name="data")
 
     assert term.image == ImageSelection(family="python", tag="2026-09")
-    assert term.spawn_role_selections[SpawnRole.STUDENT].resource_selections == {"tier": "medium"}
+    assert term.spawn_role_selections == DATA.spawn_role_selections
     assert term.preset_name == "data"
     assert term.preset_snapshot == CATALOG_WITH_PRESETS.workspace_presets["data"]
 
@@ -153,9 +155,7 @@ def test_picking_a_preset_replaces_the_values_and_the_label(repository):
 
     stored = repository.get_term("c1", "t1")
     assert stored.image == ImageSelection(family="python", tag="2026-09")
-    assert stored.spawn_role_selections == {
-        SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": "medium"})
-    }
+    assert stored.spawn_role_selections == DATA.spawn_role_selections
     assert stored.preset_name == "data"
 
 

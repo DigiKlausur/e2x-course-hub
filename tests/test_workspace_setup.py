@@ -82,16 +82,14 @@ def test_a_preset_changed_since_it_was_picked_is_an_older_version():
     )
 
 
-def test_a_category_left_out_counts_as_its_default():
-    explicit_default = _snapshot(
+def test_a_role_or_category_a_stored_snapshot_leaves_out_counts_as_its_default():
+    partial = _snapshot(
         spawn_role_selections={
-            SpawnRole.STUDENT: SpawnRoleSelection(
-                resource_selections={"tier": "medium", "gpu": "none"}
-            )
+            SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": "medium"})
         }
     )
 
-    status, differences = compare_with_preset(CATALOG_WITH_PRESETS, _picked(explicit_default))
+    status, differences = compare_with_preset(CATALOG_WITH_PRESETS, _picked(partial))
 
     assert (status, differences) == (WorkspaceSetupStatus.AS_PICKED, [])
 

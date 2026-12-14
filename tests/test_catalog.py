@@ -74,12 +74,35 @@ def _student_resources(**resource_selections) -> dict:
     return {SpawnRole.STUDENT: {"resource_selections": resource_selections}}
 
 
-def test_a_preset_may_leave_out_the_tag_roles_and_categories():
-    catalog = _catalog_with_preset(
-        image=PYTHON, spawn_role_selections=_student_resources(gpu="l40s")
-    )
+def _all_resources(**student) -> dict:
+    """A value for every category of every role; `student` overrides student values."""
+    selections = {role: selection.model_dump() for role, selection in SELECTIONS.items()}
+    selections[SpawnRole.STUDENT]["resource_selections"].update(student)
+    return selections
+
+
+def test_a_preset_may_leave_out_the_tag():
+    catalog = _catalog_with_preset(image=PYTHON, spawn_role_selections=_all_resources(gpu="l40s"))
 
     assert list(catalog.workspace_presets) == ["data"]
+
+
+@pytest.mark.parametrize(
+    ("spawn_role_selections", "error"),
+    [
+        (
+            {SpawnRole.STUDENT: _all_resources()[SpawnRole.STUDENT]},
+            "Missing resource options for spawn role 'grader': tier, gpu",
+        ),
+        (
+            {**_all_resources(), **_student_resources(tier="medium")},
+            "Missing resource options for spawn role 'student': gpu",
+        ),
+    ],
+)
+def test_a_preset_must_select_an_option_for_every_role_and_category(spawn_role_selections, error):
+    with pytest.raises(ValidationError, match=f"workspace preset 'data': {error}"):
+        _catalog_with_preset(image=PYTHON, spawn_role_selections=spawn_role_selections)
 
 
 @pytest.mark.parametrize(
