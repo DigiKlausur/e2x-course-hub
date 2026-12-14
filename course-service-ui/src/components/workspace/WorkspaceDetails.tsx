@@ -5,6 +5,7 @@ import {
   describeDifference,
   describeFamily,
   describeOption,
+  describeTag,
   workspaceSetupText,
   type CatalogValue,
   type SetupDraft,
@@ -24,22 +25,30 @@ interface DetailsProps {
   tagIsCurrentDefault?: boolean;
 }
 
-/** What a workspace contains, read-only: the image and every category's option. */
+/** What a workspace contains, read-only: the image, its version and every option. */
 export function WorkspaceDetails({
   values,
   imageCatalog,
   resourceCatalog,
   tagIsCurrentDefault = false,
 }: DetailsProps) {
-  const tag = tagIsCurrentDefault
-    ? `${values.tag} (${workspaceSetupText.currentDefault})`
-    : values.tag;
+  const tag = describeTag(imageCatalog, values.family, values.tag);
+  if (tagIsCurrentDefault) {
+    tag.label = `${tag.label} (${workspaceSetupText.currentDefault})`;
+  }
   return (
     <dl className="flex flex-col gap-4 text-sm">
-      <Row label={workspaceSetupText.image}>
-        <Value value={describeFamily(imageCatalog, values.family)} />
-        {values.tag && <span className="text-gray-500"> · {tag}</span>}
-      </Row>
+      <div className="flex flex-col gap-2">
+        <Row label={workspaceSetupText.image}>
+          <Value
+            value={describeFamily(imageCatalog, values.family)}
+            withNotes
+          />
+        </Row>
+        <Row label={workspaceSetupText.imageTag}>
+          {values.tag ? <Value value={tag} withNotes /> : "—"}
+        </Row>
+      </div>
       {spawnRoles.map((role) => (
         <div key={role}>
           <h4 className="font-semibold text-gray-900 mb-2">

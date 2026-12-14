@@ -89,8 +89,112 @@ export function describeFamily(
 ): CatalogValue {
   const info = imageCatalog.families[family];
   return info
-    ? { label: info.display_name, offered: true }
+    ? { label: info.display_name, description: info.description, offered: true }
     : { label: family, offered: false };
+}
+
+/** A tag of the family; its status and message are its description. */
+export function describeTag(
+  imageCatalog: ImageCatalog,
+  family: string,
+  tag: string,
+): CatalogValue {
+  const info = imageCatalog.families[family]?.tags[tag];
+  if (!info) return { label: tag, offered: false };
+  const description = [info.status, info.message].filter(Boolean).join(" · ");
+  return { label: tag, description, offered: true };
+}
+
+/** A value of a custom workspace that can be edited. */
+export type EditTarget =
+  | { kind: "image_family" }
+  | { kind: "image_tag" }
+  | { kind: "resource_option"; role: SpawnRole; category: string };
+
+/** One choice in the list for an edited value. */
+export interface PickerOption {
+  value: string;
+  label: string;
+  description?: string;
+  warning?: string | null;
+  isDefault: boolean;
+}
+
+/** What is chosen for `target`: a title, what it is for, the choices and the current one. */
+export interface Picker {
+  title: string;
+  description?: string;
+  options: PickerOption[];
+  selected: string;
+}
+
+export function pickerFor(
+  target: EditTarget,
+  values: SetupDraft,
+  imageCatalog: ImageCatalog,
+  resourceCatalog: ResourceCatalog,
+): Picker {
+  if (target.kind === "image_family") {
+    return {
+      title: workspaceSetupText.image,
+      options: Object.entries(imageCatalog.families).map(([name, family]) => ({
+        value: name,
+        label: family.display_name,
+        description: family.description,
+        isDefault: name === imageCatalog.default_family,
+      })),
+      selected: values.family,
+    };
+  }
+  if (target.kind === "image_tag") {
+    const family = imageCatalog.families[values.family];
+    return {
+      title: workspaceSetupText.imageTag,
+      options: Object.keys(family?.tags ?? {}).map((tag) => ({
+        value: tag,
+        label: tag,
+        description: describeTag(imageCatalog, values.family, tag).description,
+        isDefault: tag === family?.default_tag,
+      })),
+      selected: values.tag,
+    };
+  }
+  const { role, category } = target;
+  const info = resourceCatalog[role]?.[category];
+  return {
+    title: `${spawnRoleLabels[role]}s · ${info?.display_name ?? category}`,
+    description: info?.description,
+    options: Object.entries(info?.options ?? {}).map(([name, option]) => ({
+      value: name,
+      label: option.display_name,
+      description: option.description,
+      warning: option.warning,
+      isDefault: name === info?.default_option,
+    })),
+    selected: values.resources[role]?.[category] ?? "",
+  };
+}
+
+/** The values with `value` chosen for `target`; a new image family gets its default tag. */
+export function chooseValue(
+  values: SetupDraft,
+  target: EditTarget,
+  value: string,
+  imageCatalog: ImageCatalog,
+): SetupDraft {
+  if (target.kind === "image_family") {
+    const tag = imageCatalog.families[value]?.default_tag ?? "";
+    return { ...values, family: value, tag };
+  }
+  if (target.kind === "image_tag") return { ...values, tag: value };
+  const { role, category } = target;
+  return {
+    ...values,
+    resources: {
+      ...values.resources,
+      [role]: { ...values.resources[role], [category]: value },
+    },
+  };
 }
 
 export function describeCategory(
@@ -178,21 +282,26 @@ export const workspaceSetupText = {
   title: "Workspace setup",
   description:
     "What students and graders get when they start their server in this semester.",
-  customName: "Custom setup",
-  customDescription: "Not based on a standard setup.",
+  customName: "Custom workspace",
+  customDescription: "Software and hardware chosen for this semester.",
+  customCardDescription: "Choose the software and hardware yourself.",
+  copyNote:
+    "The semester gets a copy of the workspace's settings. Later changes to the " +
+    "workspace only apply when you update.",
+  useStandard: "Use a standard workspace",
+  showDetails: "Show details",
+  hideDetails: "Hide details",
+  defaultOption: "default",
   needsAttention:
     "Students and graders can't start their servers until another setup is chosen.",
   chooseAnother: "Choose another setup",
   dialogDescription:
     "What students and graders get when they start their server: software and computing power.",
   saveError: "Could not save the workspace setup",
-  advanced: "Advanced settings",
-  backToPresets: "Back to standard setups",
-  basedOn: "Based on",
   changed: "· changed",
   changesApply: "Changes apply to servers started after saving.",
   image: "Image",
-  imageTag: "Image tag",
+  imageTag: "Image version",
   notOffered: "no longer offered",
   currentDefault: "current default",
 };
@@ -228,24 +337,8 @@ export const createSemesterText = {
     "its image. You can change it afterwards.",
 };
 
-/** The hint under a value that the provider's current preset sets differently. */
-export function describeCurrentPresetValue(
-  presetName: string,
-  value: string,
-): string {
-  return `Current “${presetName}”: ${value}`;
-}
-
 function countDifferences(count: number): string {
   return count === 1 ? "1 difference" : `${count} differences`;
-}
-
-/** The hint on the preset card of a semester that uses an older version of it. */
-export function describeOlderVersionCard(differenceCount: number): string {
-  return (
-    `This semester uses an older version (${countDifferences(differenceCount)}). ` +
-    "Pick it to use the current version."
-  );
 }
 
 /** The note for a semester whose preset has changed since it was picked. */

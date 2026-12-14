@@ -1,63 +1,103 @@
-import { describeOlderVersionCard } from "@domain/workspaceSetup";
-import type { ImageCatalog, WorkspacePreset } from "@api/types";
+import { useState } from "react";
+import { WorkspaceDetails } from "@components/workspace/WorkspaceDetails";
+import { draftFromPreset, workspaceSetupText } from "@domain/workspaceSetup";
+import type {
+  ImageCatalog,
+  ResourceCatalog,
+  WorkspacePreset,
+} from "@api/types";
 
 interface Props {
   presets: Record<string, WorkspacePreset>;
   imageCatalog: ImageCatalog | undefined;
+  resourceCatalog: ResourceCatalog | undefined;
   selected: string | null;
-  /** The preset the semester uses an older version of, if any. */
-  olderVersionOf?: string | null;
-  differenceCount?: number;
   onSelect: (name: string) => void;
+  /** Shows the Custom workspace card, which calls this when picked. */
+  onSelectCustom?: () => void;
 }
 
-/** The provider's workspace presets as cards: name, purpose and software, no hardware. */
+/** The standard workspaces as cards (name, purpose, details on request), plus Custom. */
 export function PresetCards({
   presets,
   imageCatalog,
+  resourceCatalog,
   selected,
-  olderVersionOf = null,
-  differenceCount = 0,
   onSelect,
+  onSelectCustom,
 }: Props) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+
   return (
     <div className="grid grid-cols-2 gap-4">
       {Object.entries(presets).map(([name, preset]) => {
         const isSelected = selected === name;
-        const isOlder = olderVersionOf === name;
-        const family = preset.image.family;
-        const software = imageCatalog?.families[family]?.display_name ?? family;
+        const isExpanded = expanded === name;
         return (
-          <button
+          <div
             key={name}
-            type="button"
-            onClick={() => onSelect(name)}
-            aria-pressed={isSelected}
-            className={`text-left rounded-xl border-2 p-5 transition-colors ${
+            className={`rounded-xl border-2 transition-colors ${
               isSelected
                 ? "border-hbrs-dark-blue bg-hbrs-light-blue/30"
-                : isOlder
-                  ? "border-dashed border-sky-400 bg-white"
-                  : "border-gray-200 bg-white hover:border-gray-300"
-            }`}
+                : "border-gray-200 bg-white hover:border-gray-300"
+            } ${isExpanded ? "col-span-2" : ""}`}
           >
-            <div className="font-semibold text-gray-900">
-              {preset.display_name}
+            <button
+              type="button"
+              onClick={() => onSelect(name)}
+              aria-pressed={isSelected}
+              className="w-full text-left px-5 pt-5 pb-3"
+            >
+              <div className="font-semibold text-gray-900">
+                {preset.display_name}
+              </div>
+              <div className="text-sm text-gray-500 mt-1">
+                {preset.description}
+              </div>
+            </button>
+            <div className="px-5 pb-4">
+              <button
+                type="button"
+                onClick={() => setExpanded(isExpanded ? null : name)}
+                aria-expanded={isExpanded}
+                className="text-sm font-semibold text-hbrs-dark-blue underline"
+              >
+                {isExpanded
+                  ? workspaceSetupText.hideDetails
+                  : workspaceSetupText.showDetails}
+              </button>
+              {isExpanded && imageCatalog && resourceCatalog && (
+                <div className="mt-3 pt-3 border-t border-gray-200">
+                  <WorkspaceDetails
+                    values={draftFromPreset(
+                      preset,
+                      imageCatalog,
+                      resourceCatalog,
+                    )}
+                    imageCatalog={imageCatalog}
+                    resourceCatalog={resourceCatalog}
+                    tagIsCurrentDefault={!preset.image.tag}
+                  />
+                </div>
+              )}
             </div>
-            <div className="text-sm text-gray-500 mt-1">
-              {preset.description}
-            </div>
-            <div className="text-sm text-gray-700 mt-3 pt-3 border-t border-gray-200">
-              Software: {software}
-            </div>
-            {isOlder && (
-              <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
-                {describeOlderVersionCard(differenceCount)}
-              </p>
-            )}
-          </button>
+          </div>
         );
       })}
+      {onSelectCustom && (
+        <button
+          type="button"
+          onClick={onSelectCustom}
+          className="text-left rounded-xl border-2 border-dashed border-gray-300 bg-white p-5 hover:border-gray-400 transition-colors"
+        >
+          <div className="font-semibold text-gray-900">
+            {workspaceSetupText.customName}
+          </div>
+          <div className="text-sm text-gray-500 mt-1">
+            {workspaceSetupText.customCardDescription}
+          </div>
+        </button>
+      )}
     </div>
   );
 }
