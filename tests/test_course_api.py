@@ -23,7 +23,12 @@ from e2x_course_hub.schema.selection import (
     SpawnRoleSelection,
 )
 from e2x_course_hub.schema.types import SpawnRole
-from e2x_course_hub.schema.workspace_setup import WorkspaceSetupStatus, compare_with_preset
+from e2x_course_hub.schema.workspace_setup import (
+    CustomWorkspace,
+    PresetWorkspace,
+    WorkspaceSetupStatus,
+    compare_with_preset,
+)
 
 START = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
 
@@ -85,6 +90,10 @@ def _preset_api(repository) -> CourseAPI:
     return CourseAPI(repository, StubCatalogProvider(CATALOG_WITH_PRESETS))
 
 
+def _preset(name: str) -> PresetWorkspace:
+    return PresetWorkspace(kind="preset", preset_name=name)
+
+
 def test_first_term_must_pick_a_preset_if_the_catalog_has_presets(repository):
     repository.create_course(make_course())
 
@@ -97,7 +106,7 @@ def test_first_term_must_pick_a_preset_if_the_catalog_has_presets(repository):
 def test_new_term_with_a_preset_gets_its_values_label_and_snapshot(repository):
     repository.create_course(make_course())
 
-    term = _preset_api(repository).add_term(OWNER, "c1", "t1", preset_name="data")
+    term = _preset_api(repository).add_term(OWNER, "c1", "t1", workspace=_preset("data"))
 
     assert term.image == ImageSelection(family="python", tag="2026-09")
     assert term.spawn_role_selections == DATA.spawn_role_selections
@@ -121,7 +130,7 @@ def test_new_term_must_pick_a_preset_if_the_latest_term_is_no_longer_available(r
 def test_new_term_copies_the_preset_label_and_snapshot_of_the_latest_term(repository):
     repository.create_course(make_course())
     api = _preset_api(repository)
-    api.add_term(OWNER, "c1", "latest", preset_name="data")
+    api.add_term(OWNER, "c1", "latest", workspace=_preset("data"))
 
     term = api.add_term(OWNER, "c1", "new")
 
@@ -136,7 +145,7 @@ def test_new_term_keeps_the_tag_the_latest_terms_preset_pins(repository):
     )
     repository.create_course(make_course())
     api = CourseAPI(repository, StubCatalogProvider(catalog))
-    api.add_term(OWNER, "c1", "latest", preset_name="pinned")
+    api.add_term(OWNER, "c1", "latest", workspace=_preset("pinned"))
 
     term = api.add_term(OWNER, "c1", "new")
 
@@ -144,11 +153,23 @@ def test_new_term_keeps_the_tag_the_latest_terms_preset_pins(repository):
     assert compare_with_preset(catalog, term)[0] == WorkspaceSetupStatus.AS_PICKED
 
 
+def test_new_term_with_a_custom_workspace_gets_the_defaults(repository):
+    repository.create_course(make_course())
+
+    term = _preset_api(repository).add_term(
+        OWNER, "c1", "t1", workspace=CustomWorkspace(kind="custom")
+    )
+
+    assert term.image == ImageSelection(family="python", tag="2026-09")
+    assert term.spawn_role_selections == {}
+    assert (term.preset_name, term.preset_snapshot) == (None, None)
+
+
 def test_unknown_preset_is_rejected(repository):
     repository.create_course(make_course())
 
     with pytest.raises(WorkspacePresetNotFoundError):
-        _preset_api(repository).add_term(OWNER, "c1", "t1", preset_name="gpu")
+        _preset_api(repository).add_term(OWNER, "c1", "t1", workspace=_preset("gpu"))
 
 
 def test_picking_a_preset_replaces_the_values_and_the_label(repository):
@@ -166,7 +187,7 @@ def test_picking_a_preset_replaces_the_values_and_the_label(repository):
 def test_changing_a_value_makes_a_preset_term_custom(repository):
     repository.create_course(make_course())
     api = _preset_api(repository)
-    api.add_term(OWNER, "c1", "t1", preset_name="data")
+    api.add_term(OWNER, "c1", "t1", workspace=_preset("data"))
 
     api.set_term_resources(OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": "l40s"}})
 
@@ -177,7 +198,7 @@ def test_changing_a_value_makes_a_preset_term_custom(repository):
 def test_values_that_still_match_the_preset_keep_it(repository):
     repository.create_course(make_course())
     api = _preset_api(repository)
-    api.add_term(OWNER, "c1", "t1", preset_name="data")
+    api.add_term(OWNER, "c1", "t1", workspace=_preset("data"))
 
     api.set_term_resources(OWNER, "c1", "t1", {SpawnRole.STUDENT: {"tier": "medium"}})
     # The preset pins no tag, so another tag still matches it.

@@ -76,7 +76,9 @@ export function CourseOverviewTab({ courseId }: Props) {
       termId,
       termConfig: {
         ...(accessPeriod ? { access_period: accessPeriod } : {}),
-        ...(presetName ? { preset_name: presetName } : {}),
+        ...(presetName
+          ? { workspace: { kind: "preset", preset_name: presetName } }
+          : {}),
       },
     });
     navigate(`/course/${courseId}/term/${termId}`);

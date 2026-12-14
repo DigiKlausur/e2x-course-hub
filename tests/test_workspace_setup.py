@@ -1,4 +1,6 @@
+import pytest
 from conftest import CATALOG, CATALOG_WITH_PRESETS
+from pydantic import TypeAdapter, ValidationError
 
 from e2x_course_hub.schema.catalog import WorkspacePreset
 from e2x_course_hub.schema.course import TermConfig
@@ -10,6 +12,8 @@ from e2x_course_hub.schema.selection import (
 from e2x_course_hub.schema.types import SpawnRole
 from e2x_course_hub.schema.workspace_setup import (
     PresetDifference,
+    PresetWorkspace,
+    WorkspaceChoice,
     WorkspaceSetupStatus,
     compare_with_preset,
 )
@@ -109,6 +113,29 @@ def test_the_tag_only_counts_if_the_preset_pins_one():
 
     assert other_tag[0] == WorkspaceSetupStatus.AS_PICKED
     assert other_than_pinned[0] == WorkspaceSetupStatus.CUSTOM
+
+
+WORKSPACE_CHOICE = TypeAdapter(WorkspaceChoice)
+
+
+def test_a_preset_named_custom_is_still_a_preset():
+    choice = WORKSPACE_CHOICE.validate_python({"kind": "preset", "preset_name": "custom"})
+
+    assert choice == PresetWorkspace(kind="preset", preset_name="custom")
+
+
+@pytest.mark.parametrize(
+    "workspace",
+    [
+        {"kind": "custom", "preset_name": "data"},
+        {"kind": "preset"},
+        {"preset_name": "data"},
+        "custom",
+    ],
+)
+def test_a_malformed_workspace_choice_is_rejected(workspace):
+    with pytest.raises(ValidationError):
+        WORKSPACE_CHOICE.validate_python(workspace)
 
 
 def test_a_preset_the_provider_removed_has_no_differences():

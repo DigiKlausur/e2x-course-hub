@@ -34,7 +34,12 @@ from ..schema.selection import (
     SpawnRoleSelection,
 )
 from ..schema.types import SpawnRole
-from ..schema.workspace_setup import matches_preset_snapshot
+from ..schema.workspace_setup import (
+    CustomWorkspace,
+    PresetWorkspace,
+    WorkspaceChoice,
+    matches_preset_snapshot,
+)
 from .course_permissions import COURSE_ROLE_PERMISSIONS, CoursePermission
 
 
@@ -83,21 +88,36 @@ class CourseAPI(BaseAPI):
             term.preset_name = None
             term.preset_snapshot = None
 
-    def _setup_for_new_term(self, course: CourseConfig, preset_name: str | None) -> TermConfig:
+    def _custom_setup(self) -> TermConfig:
+        """The default image and no stored resource choices.
+
+        Every category then follows the catalog's current default, even if the provider
+        changes it later.
+        """
+        return TermConfig(
+            image=self.infrastructure_options.get_default_image_selection(),
+            spawn_role_selections={},
+        )
+
+    def _setup_for_new_term(
+        self, course: CourseConfig, workspace: WorkspaceChoice | None
+    ) -> TermConfig:
         """The setup a new term starts with.
 
-        With a preset, the preset's. Otherwise a copy of the latest term's, including its
+        With a preset, the preset's; with a custom workspace, the defaults (see
+        `_custom_setup`). Without a choice, a copy of the latest term's, including its
         preset label and snapshot, but with the image family's current default tag, so a
         new term never starts on an old image. If the snapshot pins a tag, the term's tag
         is kept, so the copy still matches its preset.
 
         If the catalog has presets, the first term of a course and a term whose latest term
-        uses values the catalog no longer offers must pick one. Without presets, the first
-        term gets the default image and stores no resource choices (so it uses the category
-        defaults), and unavailable values are copied as is.
+        uses values the catalog no longer offers must make a choice. Without presets, the
+        first term gets the defaults, and unavailable values are copied as is.
         """
-        if preset_name is not None:
-            return self._setup_from_preset(preset_name)
+        if isinstance(workspace, PresetWorkspace):
+            return self._setup_from_preset(workspace.preset_name)
+        if isinstance(workspace, CustomWorkspace):
+            return self._custom_setup()
         catalog = self.infrastructure_options
         latest_id = course.get_latest_term_id()
         latest = course.terms[latest_id] if latest_id is not None else None
@@ -110,12 +130,7 @@ class CourseAPI(BaseAPI):
                     latest_id, [item.model_dump(mode="json") for item in unavailable]
                 )
         if latest is None:
-            # Store no resource choices: every category then follows the catalog's
-            # current default, even if the provider changes it later.
-            return TermConfig(
-                image=catalog.get_default_image_selection(),
-                spawn_role_selections={},
-            )
+            return self._custom_setup()
         family = catalog.image_family_options.families.get(latest.image.family)
         pins_tag = latest.preset_snapshot is not None and latest.preset_snapshot.image.tag
         keep_tag = pins_tag or family is None
@@ -291,30 +306,30 @@ class CourseAPI(BaseAPI):
         course_id: str,
         term_id: str,
         access_period: Optional[StudentAccessPeriod] = None,
-        preset_name: Optional[str] = None,
+        workspace: Optional[WorkspaceChoice] = None,
         session: Optional[Session] = None,
     ) -> TermConfig:
-        """Add a new term with a preset's setup, or a copy of the latest term's.
+        """Add a new term with a standard or custom workspace, or a copy of the latest term's.
 
-        See `_setup_for_new_term` for what is copied and when a preset is required.
+        See `_setup_for_new_term` for what is copied and when a choice is required.
 
         Args:
             user: The user adding the term
             course_id: The course ID
             term_id: The term ID
             access_period: When students may spawn the term; empty means no limit
-            preset_name: The workspace preset to start from; empty to copy the latest term
+            workspace: A standard (preset) or custom workspace; empty to copy the latest term
         Raises:
             TermExistsError: If a term with the same ID already exists
             WorkspacePresetNotFoundError: If the preset is not in the catalog
-            WorkspacePresetRequiredError: If no preset is given but one is required
+            WorkspacePresetRequiredError: If no workspace is given but a choice is required
         Returns:
             The TermConfig object for the newly added term
         """
         course = self._get_course(course_id, session=session)
         if term_id in course.terms:
             raise TermExistsError(course_id, term_id)
-        term = self._setup_for_new_term(course, preset_name)
+        term = self._setup_for_new_term(course, workspace)
         if access_period is not None:
             term.student_access_start = access_period.student_access_start
             term.student_access_end = access_period.student_access_end

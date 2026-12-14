@@ -33,7 +33,7 @@ async def create_term(
         course_id,
         term_id,
         body.access_period,
-        preset_name=body.preset_name,
+        workspace=body.workspace,
         session=session,
     )
     return term_assembler.detail(course_id, term_id, added_term)

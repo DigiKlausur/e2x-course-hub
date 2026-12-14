@@ -524,17 +524,28 @@ export interface components {
          * CreateTermRequest
          * @description Request body for creating a term.
          *
-         *     The term's environment comes from the preset, or is copied from the latest term. If the
-         *     catalog has presets, the first term and a term whose latest term is no longer fully
-         *     available must name one.
+         *     The term's environment comes from a standard workspace (a preset), is a custom workspace
+         *     with the defaults, or is copied from the latest term. If the catalog has presets, the
+         *     first term and a term whose latest term is no longer fully available must choose.
          */
         CreateTermRequest: {
             access_period?: components["schemas"]["StudentAccessPeriod"] | null;
             /**
-             * Preset Name
-             * @description The workspace preset to start from. Empty to copy the latest term.
+             * Workspace
+             * @description A standard (`kind: preset`) or custom (`kind: custom`) workspace. Empty to copy the latest term.
              */
-            preset_name?: string | null;
+            workspace?: (components["schemas"]["PresetWorkspace"] | components["schemas"]["CustomWorkspace"]) | null;
+        };
+        /**
+         * CustomWorkspace
+         * @description A custom workspace: the default image and every category's default option.
+         */
+        CustomWorkspace: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "custom";
         };
         /**
          * Environment
@@ -734,6 +745,19 @@ export interface components {
             snapshot_value?: string | null;
             /** Current Value */
             current_value?: string | null;
+        };
+        /**
+         * PresetWorkspace
+         * @description A standard workspace: the term gets the preset's values.
+         */
+        PresetWorkspace: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "preset";
+            /** Preset Name */
+            preset_name: string;
         };
         /** ResourceCategoriesResponse */
         ResourceCategoriesResponse: {

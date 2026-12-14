@@ -182,7 +182,8 @@ class WorkspacePresetNotFoundError(APIError):
 
 class WorkspacePresetRequiredError(APIError):
     """
-    Error raised when a new term cannot copy the latest term, so a preset must be picked.
+    Error raised when a new term cannot copy the latest term, so a standard (preset) or
+    custom workspace must be chosen.
 
     That is the case for the first term of a course, and when the latest term uses values
     the catalog no longer offers.
@@ -203,11 +204,11 @@ class WorkspacePresetRequiredError(APIError):
         :param unavailable: What the latest term uses that the catalog no longer offers.
         """
         if latest_term_id is None:
-            detail = "Pick a workspace preset for the first semester of the course."
+            detail = "Choose a standard or custom workspace for the first semester of the course."
         else:
             detail = (
-                f"The setup of '{latest_term_id}' is no longer fully available, "
-                "so pick a workspace preset."
+                f"The workspace of '{latest_term_id}' is no longer fully available, "
+                "so choose a standard or custom workspace."
             )
         super().__init__(
             detail=detail, latest_term_id=latest_term_id, unavailable=unavailable or []

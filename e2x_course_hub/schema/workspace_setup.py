@@ -6,9 +6,9 @@ the snapshot's values; one whose values differ is custom (see decision 0002).
 """
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from .catalog import InfrastructureCatalogOptions, WorkspacePreset
 from .course import TermConfig
@@ -26,6 +26,27 @@ class WorkspaceSetupStatus(StrEnum):
     AS_PICKED = "as_picked"  # values = snapshot = current preset
     OLDER_VERSION = "older_version"  # values = snapshot, but the preset has changed since
     NEEDS_ATTENTION = "needs_attention"  # a value is no longer in the catalog
+
+
+class PresetWorkspace(BaseModel):
+    """A standard workspace: the term gets the preset's values."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["preset"]
+    preset_name: str = Field(min_length=1)
+
+
+class CustomWorkspace(BaseModel):
+    """A custom workspace: the default image and every category's default option."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["custom"]
+
+
+# Tagged by `kind`, so a preset's name can never be mistaken for the custom choice.
+WorkspaceChoice = Annotated[PresetWorkspace | CustomWorkspace, Field(discriminator="kind")]
 
 
 class PresetDifference(BaseModel):

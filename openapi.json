@@ -1910,22 +1910,52 @@
               }
             ]
           },
-          "preset_name": {
+          "workspace": {
             "anyOf": [
               {
-                "type": "string"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresetWorkspace"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CustomWorkspace"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "custom": "#/components/schemas/CustomWorkspace",
+                    "preset": "#/components/schemas/PresetWorkspace"
+                  }
+                }
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Preset Name",
-            "description": "The workspace preset to start from. Empty to copy the latest term."
+            "title": "Workspace",
+            "description": "A standard (`kind: preset`) or custom (`kind: custom`) workspace. Empty to copy the latest term."
           }
         },
         "type": "object",
         "title": "CreateTermRequest",
-        "description": "Request body for creating a term.\n\nThe term's environment comes from the preset, or is copied from the latest term. If the\ncatalog has presets, the first term and a term whose latest term is no longer fully\navailable must name one."
+        "description": "Request body for creating a term.\n\nThe term's environment comes from a standard workspace (a preset), is a custom workspace\nwith the defaults, or is copied from the latest term. If the catalog has presets, the\nfirst term and a term whose latest term is no longer fully available must choose."
+      },
+      "CustomWorkspace": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "custom",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CustomWorkspace",
+        "description": "A custom workspace: the default image and every category's default option."
       },
       "Environment": {
         "properties": {
@@ -2408,6 +2438,28 @@
         ],
         "title": "PresetDifference",
         "description": "A value in which the provider's current preset differs from the term's snapshot."
+      },
+      "PresetWorkspace": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "preset",
+            "title": "Kind"
+          },
+          "preset_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Preset Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "preset_name"
+        ],
+        "title": "PresetWorkspace",
+        "description": "A standard workspace: the term gets the preset's values."
       },
       "ResourceCategoriesResponse": {
         "properties": {
