@@ -45,3 +45,6 @@ export const spawnRoleLabels = {
   student: "Student",
   grader: "Grader",
 } satisfies Record<SpawnRole, string>;
+
+/** The spawn roles, in display order. */
+export const spawnRoles = Object.keys(spawnRoleLabels) as SpawnRole[];

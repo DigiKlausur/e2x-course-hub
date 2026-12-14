@@ -1,4 +1,4 @@
-import { spawnRoleLabels } from "@domain/roles";
+import { spawnRoleLabels, spawnRoles } from "@domain/roles";
 import {
   describeCurrentPresetValue,
   workspaceSetupText,
@@ -8,10 +8,7 @@ import type {
   ImageCatalog,
   PresetDifference,
   ResourceCatalog,
-  SpawnRole,
 } from "@api/types";
-
-const SPAWN_ROLES = Object.keys(spawnRoleLabels) as SpawnRole[];
 
 interface Props {
   draft: SetupDraft;
@@ -87,7 +84,7 @@ export function WorkspaceAdvancedSettings({
         </div>
       </section>
 
-      {SPAWN_ROLES.map((role) => (
+      {spawnRoles.map((role) => (
         <section key={role}>
           <h3 className="text-sm font-semibold text-gray-900 mb-2">
             {spawnRoleLabels[role]}s
