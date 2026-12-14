@@ -289,8 +289,10 @@ export const workspaceSetupText = {
     "The semester gets a copy of the workspace's settings. Later changes to the " +
     "workspace only apply when you update.",
   useStandard: "Use a standard workspace",
-  showDetails: "Show details",
-  hideDetails: "Hide details",
+  details: "Details",
+  back: "Back",
+  customize: "Customize",
+  useThis: "Use this workspace",
   defaultOption: "default",
   needsAttention:
     "Students and graders can't start their servers until another setup is chosen.",
@@ -303,7 +305,6 @@ export const workspaceSetupText = {
   image: "Image",
   imageTag: "Image version",
   notOffered: "no longer offered",
-  currentDefault: "current default",
 };
 
 /**

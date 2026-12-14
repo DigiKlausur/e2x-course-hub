@@ -45,23 +45,13 @@ export function RichSelect({
         }`}
       >
         <Select.Value>
-          {current ? (
-            <>
-              {current.label}
-              {current.hint && (
-                <span className="ml-1 text-gray-500">({current.hint})</span>
-              )}
-            </>
-          ) : (
-            `${value} (${unknownSuffix})`
-          )}
-        </Select.Value>
-        {current?.warning && (
-          <TriangleAlert
-            className="size-4 shrink-0 text-amber-600"
-            aria-label={current.warning}
+          <CurrentValue
+            current={current}
+            value={value}
+            unknownSuffix={unknownSuffix}
           />
-        )}
+        </Select.Value>
+        {current?.warning && <WarningIcon text={current.warning} />}
         <Select.Icon className="ml-auto shrink-0 text-gray-400">
           <ChevronDown className="size-4" />
         </Select.Icon>
@@ -109,5 +99,79 @@ export function RichSelect({
         </Select.Content>
       </Select.Portal>
     </Select.Root>
+  );
+}
+
+type RichSelectReadOnlyProps = Omit<
+  RichSelectProps,
+  "onChange" | "highlighted"
+>;
+
+/**
+ * The chosen option of a RichSelect, read-only: the same field without the list,
+ * with the option's description and warning below it.
+ */
+export function RichSelectReadOnly({
+  value,
+  options,
+  label,
+  unknownSuffix,
+}: RichSelectReadOnlyProps) {
+  const current = options.find((option) => option.value === value);
+  return (
+    <div>
+      <div
+        aria-label={label}
+        className="flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+      >
+        <span>
+          <CurrentValue
+            current={current}
+            value={value}
+            unknownSuffix={unknownSuffix}
+          />
+        </span>
+        {current?.warning && <WarningIcon text={current.warning} />}
+      </div>
+      {current?.description && (
+        <span className="mt-1 block text-xs text-gray-500">
+          {current.description}
+        </span>
+      )}
+      {current?.warning && (
+        <span className="mt-1 block text-xs text-amber-700">
+          ⚠ {current.warning}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function CurrentValue({
+  current,
+  value,
+  unknownSuffix,
+}: {
+  current: RichSelectOption | undefined;
+  value: string;
+  unknownSuffix: string;
+}) {
+  if (!current) return <>{`${value} (${unknownSuffix})`}</>;
+  return (
+    <>
+      {current.label}
+      {current.hint && (
+        <span className="ml-1 text-gray-500">({current.hint})</span>
+      )}
+    </>
+  );
+}
+
+function WarningIcon({ text }: { text: string }) {
+  return (
+    <TriangleAlert
+      className="size-4 shrink-0 text-amber-600"
+      aria-label={text}
+    />
   );
 }

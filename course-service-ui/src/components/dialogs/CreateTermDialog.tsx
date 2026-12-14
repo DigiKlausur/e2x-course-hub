@@ -4,11 +4,7 @@ import { Button } from "@components/ui/Button";
 import { Alert } from "@components/ui/Alert";
 import { StudentAccessPeriodFields } from "@components/term/StudentAccessPeriodFields";
 import { PresetCards } from "@components/workspace/PresetCards";
-import {
-  useImageCatalog,
-  useResourceCatalog,
-  useWorkspacePresets,
-} from "@hooks/catalog";
+import { useWorkspacePresets } from "@hooks/catalog";
 import { getErrorMessage } from "@/lib/errorMessage";
 import {
   accessPeriodDraftError,
@@ -51,8 +47,6 @@ export function CreateTermDialog({
   const [presetName, setPresetName] = useState<string | null>(null);
 
   const { data: presets } = useWorkspacePresets();
-  const { data: imageCatalog } = useImageCatalog();
-  const { data: resourceCatalog } = useResourceCatalog();
   const presetCatalog = presets?.catalog ?? {};
   const { required: presetRequired, latest } = presetRequirement(
     terms,
@@ -176,8 +170,6 @@ export function CreateTermDialog({
             )}
             <PresetCards
               presets={presetCatalog}
-              imageCatalog={imageCatalog?.catalog}
-              resourceCatalog={resourceCatalog?.catalog}
               selected={presetName}
               onSelect={setPresetName}
             />

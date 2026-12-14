@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Alert } from "@components/ui/Alert";
 import { Badge } from "@components/ui/Badge";
 import { Button } from "@components/ui/Button";
@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/errorMessage";
 import {
   draftChanges,
   draftFromEnvironment,
+  draftFromPreset,
   workspaceSetupBadges,
   workspaceSetupText,
   type SetupDraft,
@@ -46,9 +47,11 @@ export function WorkspaceSetupDialog({
   const updateEnvironment = useUpdateTermEnvironment(courseId, termId);
 
   const isCustom = environment.preset_name == null;
-  const [view, setView] = useState<"cards" | "editor">(
+  const [view, setView] = useState<"cards" | "details" | "editor">(
     isCustom ? "editor" : "cards",
   );
+  /** The standard workspace whose details are shown. */
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(
     environment.preset_name ?? null,
   );
@@ -61,12 +64,33 @@ export function WorkspaceSetupDialog({
   const hasPresets = Object.keys(presetCatalog).length > 0;
   const showEditor =
     view === "editor" || (presets !== undefined && !hasPresets);
+  const detailsPreset =
+    view === "details" && detailsOf ? presetCatalog[detailsOf] : undefined;
+  const detailsDraft =
+    detailsPreset && imageCatalog && resourceCatalog
+      ? draftFromPreset(
+          detailsPreset,
+          imageCatalog.catalog,
+          resourceCatalog.catalog,
+        )
+      : undefined;
 
+  const showDetails = (name: string) => {
+    setDetailsOf(name);
+    setView("details");
+  };
+  const customize = (from: SetupDraft) => {
+    setDraft(from);
+    setView("editor");
+  };
+
+  // In the details view, the workspace shown is the one to use.
+  const chosen = detailsPreset ? detailsOf : selected;
   let update: EnvironmentUpdate = {};
   if (showEditor) {
     update = draftChanges(draft, baseline);
-  } else if (selected && selected !== environment.preset_name) {
-    update = { preset_name: selected };
+  } else if (chosen && chosen !== environment.preset_name) {
+    update = { preset_name: chosen };
   }
   const hasChanges = Object.keys(update).length > 0;
 
@@ -85,15 +109,25 @@ export function WorkspaceSetupDialog({
       description={workspaceSetupText.dialogDescription}
       footer={
         <>
-          {showEditor && hasPresets && (
-            <button
-              type="button"
-              onClick={() => setView("cards")}
-              className="mr-auto text-sm font-semibold text-hbrs-dark-blue underline"
-            >
-              {workspaceSetupText.useStandard}
-            </button>
-          )}
+          <div className="mr-auto flex gap-4">
+            {detailsPreset && (
+              <>
+                <FooterLink onClick={() => setView("cards")}>
+                  {workspaceSetupText.back}
+                </FooterLink>
+                {detailsDraft && (
+                  <FooterLink onClick={() => customize(detailsDraft)}>
+                    {workspaceSetupText.customize}
+                  </FooterLink>
+                )}
+              </>
+            )}
+            {showEditor && hasPresets && (
+              <FooterLink onClick={() => setView("cards")}>
+                {workspaceSetupText.useStandard}
+              </FooterLink>
+            )}
+          </div>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -102,7 +136,7 @@ export function WorkspaceSetupDialog({
             onClick={handleSave}
             disabled={!hasChanges || updateEnvironment.isPending}
           >
-            Save Changes
+            {detailsPreset ? workspaceSetupText.useThis : "Save Changes"}
           </Button>
         </>
       }
@@ -113,7 +147,25 @@ export function WorkspaceSetupDialog({
         </Alert>
       )}
 
-      {showEditor ? (
+      {detailsPreset ? (
+        detailsDraft &&
+        imageCatalog &&
+        resourceCatalog && (
+          <>
+            <p className="text-sm font-semibold text-gray-900">
+              {detailsPreset.display_name}
+            </p>
+            <p className="text-sm text-gray-500 mb-4">
+              {detailsPreset.description}
+            </p>
+            <WorkspaceEditor
+              draft={detailsDraft}
+              imageCatalog={imageCatalog.catalog}
+              resourceCatalog={resourceCatalog.catalog}
+            />
+          </>
+        )
+      ) : showEditor ? (
         imageCatalog &&
         resourceCatalog && (
           <>
@@ -137,14 +189,32 @@ export function WorkspaceSetupDialog({
           </p>
           <PresetCards
             presets={presetCatalog}
-            imageCatalog={imageCatalog?.catalog}
-            resourceCatalog={resourceCatalog?.catalog}
             selected={selected}
             onSelect={setSelected}
-            onSelectCustom={() => setView("editor")}
+            onShowDetails={showDetails}
+            onSelectCustom={() => customize(baseline)}
           />
         </>
       )}
     </Modal>
+  );
+}
+
+/** A small text button on the left of the footer, for moving between views. */
+function FooterLink({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-sm font-semibold text-hbrs-dark-blue underline"
+    >
+      {children}
+    </button>
   );
 }

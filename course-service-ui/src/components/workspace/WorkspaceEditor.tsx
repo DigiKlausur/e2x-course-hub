@@ -1,4 +1,8 @@
-import { RichSelect, type RichSelectOption } from "@components/ui/RichSelect";
+import {
+  RichSelect,
+  RichSelectReadOnly,
+  type RichSelectOption,
+} from "@components/ui/RichSelect";
 import { spawnRoleLabels, spawnRoles } from "@domain/roles";
 import {
   chooseValue,
@@ -13,16 +17,17 @@ import type { ImageCatalog, ResourceCatalog } from "@api/types";
 interface Props {
   draft: SetupDraft;
   /** The values editing started from; a value differing from it is "changed". */
-  baseline: SetupDraft;
+  baseline?: SetupDraft;
   imageCatalog: ImageCatalog;
   resourceCatalog: ResourceCatalog;
-  onChange: (draft: SetupDraft) => void;
+  /** Without it, the values are shown read-only in the same layout. */
+  onChange?: (draft: SetupDraft) => void;
 }
 
 /** The editor of a custom workspace: one rich dropdown per value. */
 export function WorkspaceEditor({
   draft,
-  baseline,
+  baseline = draft,
   imageCatalog,
   resourceCatalog,
   onChange,
@@ -40,8 +45,9 @@ export function WorkspaceEditor({
         label={label}
         changed={changed}
         picker={picker}
-        onChoose={(value) =>
-          onChange(chooseValue(draft, target, value, imageCatalog))
+        onChoose={
+          onChange &&
+          ((value) => onChange(chooseValue(draft, target, value, imageCatalog)))
         }
       />
     );
@@ -89,7 +95,11 @@ export function WorkspaceEditor({
         </section>
       ))}
 
-      <p className="text-xs text-gray-500">{workspaceSetupText.changesApply}</p>
+      {onChange && (
+        <p className="text-xs text-gray-500">
+          {workspaceSetupText.changesApply}
+        </p>
+      )}
     </div>
   );
 }
@@ -98,7 +108,8 @@ interface FieldProps {
   label: string;
   changed: boolean;
   picker: Picker;
-  onChoose: (value: string) => void;
+  /** Without it, the field is read-only. */
+  onChoose?: (value: string) => void;
 }
 
 function Field({ label, changed, picker, onChoose }: FieldProps) {
@@ -125,14 +136,23 @@ function Field({ label, changed, picker, onChoose }: FieldProps) {
         </span>
       )}
       <div className="mt-1">
-        <RichSelect
-          value={picker.selected}
-          options={options}
-          onChange={onChoose}
-          label={label}
-          unknownSuffix={workspaceSetupText.notOffered}
-          highlighted={changed}
-        />
+        {onChoose ? (
+          <RichSelect
+            value={picker.selected}
+            options={options}
+            onChange={onChoose}
+            label={label}
+            unknownSuffix={workspaceSetupText.notOffered}
+            highlighted={changed}
+          />
+        ) : (
+          <RichSelectReadOnly
+            value={picker.selected}
+            options={options}
+            label={label}
+            unknownSuffix={workspaceSetupText.notOffered}
+          />
+        )}
       </div>
     </div>
   );
