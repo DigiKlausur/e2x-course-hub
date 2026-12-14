@@ -17,7 +17,11 @@ from e2x_course_hub.api.course_api import CourseAPI
 from e2x_course_hub.errors import WorkspacePresetNotFoundError, WorkspacePresetRequiredError
 from e2x_course_hub.schema.catalog import InfrastructureCatalogOptions, UnknownResourceOptionError
 from e2x_course_hub.schema.course import StudentAccessPeriod, TermConfig
-from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
+from e2x_course_hub.schema.selection import (
+    ImageSelection,
+    PartialImageSelection,
+    SpawnRoleSelection,
+)
 from e2x_course_hub.schema.types import SpawnRole
 from e2x_course_hub.schema.workspace_setup import WorkspaceSetupStatus, compare_with_preset
 
@@ -157,6 +161,29 @@ def test_picking_a_preset_replaces_the_values_and_the_label(repository):
     assert stored.image == ImageSelection(family="python", tag="2026-09")
     assert stored.spawn_role_selections == DATA.spawn_role_selections
     assert stored.preset_name == "data"
+
+
+def test_changing_a_value_makes_a_preset_term_custom(repository):
+    repository.create_course(make_course())
+    api = _preset_api(repository)
+    api.add_term(OWNER, "c1", "t1", preset_name="data")
+
+    api.set_term_resources(OWNER, "c1", "t1", {SpawnRole.STUDENT: {"gpu": "l40s"}})
+
+    stored = repository.get_term("c1", "t1")
+    assert (stored.preset_name, stored.preset_snapshot) == (None, None)
+
+
+def test_values_that_still_match_the_preset_keep_it(repository):
+    repository.create_course(make_course())
+    api = _preset_api(repository)
+    api.add_term(OWNER, "c1", "t1", preset_name="data")
+
+    api.set_term_resources(OWNER, "c1", "t1", {SpawnRole.STUDENT: {"tier": "medium"}})
+    # The preset pins no tag, so another tag still matches it.
+    api.set_term_image(OWNER, "c1", "t1", PartialImageSelection(family="python", tag="2025-09"))
+
+    assert repository.get_term("c1", "t1").preset_name == "data"
 
 
 def test_set_term_resources_changes_only_the_given_categories(repository):

@@ -80,7 +80,6 @@ export const workspaceSetupBadges: Partial<
     { label: string; variant: "warning" | "default" | "error" }
   >
 > = {
-  customized: { label: "Customized", variant: "warning" },
   older_version: { label: "Older version", variant: "default" },
   needs_attention: { label: "Needs attention", variant: "error" },
 };

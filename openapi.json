@@ -1965,7 +1965,7 @@
               }
             ],
             "title": "Preset Name",
-            "description": "The workspace preset the setup is based on, if any."
+            "description": "The workspace preset the term uses; empty for a custom workspace."
           },
           "preset": {
             "anyOf": [
@@ -2054,7 +2054,7 @@
         },
         "type": "object",
         "title": "EnvironmentUpdate",
-        "description": "Request body for updating the environment configuration of a term.\n\nWithout an image tag, the term gets the family's default tag. A preset is applied\nfirst, so the other fields adjust it."
+        "description": "Request body for updating the environment configuration of a term.\n\nWithout an image tag, the term gets the family's default tag. A preset is applied\nfirst; an image or resource options that differ from the term's preset make the term\ncustom (no preset name)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -3152,7 +3152,7 @@
           "image"
         ],
         "title": "WorkspacePreset",
-        "description": "A named workspace setup a term can start from: an image and resource options.\n\nA role or category the preset leaves out uses the category default, as in a term."
+        "description": "A named workspace setup a term can start from: an image and resource options.\n\nIn a catalog, a preset selects an option for every category of every spawn role\n(checked by InfrastructureCatalogOptions). A snapshot stored with a term may predate\na category; there, as in a term, a category without a value uses its default."
       },
       "WorkspacePresetsResponse": {
         "properties": {
@@ -3180,7 +3180,6 @@
         "enum": [
           "custom",
           "as_picked",
-          "customized",
           "older_version",
           "needs_attention"
         ],

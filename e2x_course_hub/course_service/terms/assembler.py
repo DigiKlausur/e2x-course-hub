@@ -2,7 +2,7 @@ from e2x_hub_rbac.auth import PermissionChecker
 
 from ...schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from ...schema.course import StudentAccessPeriod, TermConfig
-from ...schema.workspace_setup import compare_with_preset
+from ...schema.workspace_setup import compare_with_preset, matches_preset_snapshot
 from ..actions import TermActions, term_actions, user_can
 from ..common.schemas import Environment
 from .schemas import TermDetailResponse, TermSummaryResponse
@@ -32,10 +32,12 @@ class TermAssembler:
                 category in the catalog (the category default where the term has no value).
         """
         status, differences = compare_with_preset(self.catalog, term_config)
+        # A label whose values were changed (data from before decision 0002) is not shown.
+        is_preset = matches_preset_snapshot(self.catalog, term_config)
         return Environment(
             image=term_config.image.model_dump(),
-            preset_name=term_config.preset_name,
-            preset=term_config.preset_snapshot,
+            preset_name=term_config.preset_name if is_preset else None,
+            preset=term_config.preset_snapshot if is_preset else None,
             status=status,
             preset_differences=differences,
             resource_selections={

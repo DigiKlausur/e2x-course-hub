@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from conftest import CATALOG, make_term
+from conftest import CATALOG, CATALOG_WITH_PRESETS, make_term
 
 from e2x_course_hub.course_service.terms.assembler import TermAssembler
 from e2x_course_hub.schema.catalog import UnavailableSelection
@@ -24,3 +24,15 @@ def test_term_environment_lists_a_tag_missing_from_the_catalog():
     environment = TERM_ASSEMBLER.environment(make_term())
 
     assert environment.unavailable == MISSING_TAG
+
+
+def test_term_environment_hides_a_preset_whose_values_were_changed():
+    # Stored before decision 0002: `make_term`'s student tier "small" differs from the
+    # snapshot's "medium".
+    term = make_term(
+        preset_name="data", preset_snapshot=CATALOG_WITH_PRESETS.workspace_presets["data"]
+    )
+
+    environment = TermAssembler(NO_PERMISSIONS, CATALOG_WITH_PRESETS).environment(term)
+
+    assert (environment.preset_name, environment.preset) == (None, None)

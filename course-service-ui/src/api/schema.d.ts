@@ -559,7 +559,7 @@ export interface components {
             unavailable: components["schemas"]["UnavailableSelection"][];
             /**
              * Preset Name
-             * @description The workspace preset the setup is based on, if any.
+             * @description The workspace preset the term uses; empty for a custom workspace.
              */
             preset_name?: string | null;
             /** @description The preset as it was when picked, so its name and purpose show even if the provider has changed or removed it since. */
@@ -578,7 +578,8 @@ export interface components {
          * @description Request body for updating the environment configuration of a term.
          *
          *     Without an image tag, the term gets the family's default tag. A preset is applied
-         *     first, so the other fields adjust it.
+         *     first; an image or resource options that differ from the term's preset make the term
+         *     custom (no preset name).
          */
         EnvironmentUpdate: {
             /**
@@ -1034,7 +1035,9 @@ export interface components {
          * WorkspacePreset
          * @description A named workspace setup a term can start from: an image and resource options.
          *
-         *     A role or category the preset leaves out uses the category default, as in a term.
+         *     In a catalog, a preset selects an option for every category of every spawn role
+         *     (checked by InfrastructureCatalogOptions). A snapshot stored with a term may predate
+         *     a category; there, as in a term, a category without a value uses its default.
          */
         WorkspacePreset: {
             /** Display Name */
@@ -1067,7 +1070,7 @@ export interface components {
          * @description How a term's setup relates to its preset, in order of precedence (last first).
          * @enum {string}
          */
-        WorkspaceSetupStatus: "custom" | "as_picked" | "customized" | "older_version" | "needs_attention";
+        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "needs_attention";
     };
     responses: never;
     parameters: never;

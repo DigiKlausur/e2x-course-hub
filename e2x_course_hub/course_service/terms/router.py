@@ -80,7 +80,7 @@ async def patch_term_environment(
     session: DBSession,
     term_assembler: TermAssemblerDep,
 ) -> Environment:
-    # The preset first, so single values in the same request adjust it.
+    # The preset first; values in the same request that differ from it make the term custom.
     if update.preset_name is not None:
         course_api.set_term_preset(user, course_id, term_id, update.preset_name, session=session)
     if update.image is not None:

@@ -55,10 +55,11 @@ def test_a_term_with_the_current_preset_is_as_picked():
     )
 
 
-def test_a_changed_value_makes_the_term_customized():
-    status, _ = compare_with_preset(CATALOG_WITH_PRESETS, _picked(gpu="l40s"))
-
-    assert status == WorkspaceSetupStatus.CUSTOMIZED
+def test_a_changed_value_makes_the_term_custom():
+    assert compare_with_preset(CATALOG_WITH_PRESETS, _picked(gpu="l40s")) == (
+        WorkspaceSetupStatus.CUSTOM,
+        [],
+    )
 
 
 def test_a_preset_changed_since_it_was_picked_is_an_older_version():
@@ -107,7 +108,7 @@ def test_the_tag_only_counts_if_the_preset_pins_one():
     other_than_pinned = compare_with_preset(CATALOG_WITH_PRESETS, _picked(pinned, "2025-09"))
 
     assert other_tag[0] == WorkspaceSetupStatus.AS_PICKED
-    assert other_than_pinned[0] == WorkspaceSetupStatus.CUSTOMIZED
+    assert other_than_pinned[0] == WorkspaceSetupStatus.CUSTOM
 
 
 def test_a_preset_the_provider_removed_has_no_differences():

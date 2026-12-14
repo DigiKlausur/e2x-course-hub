@@ -34,6 +34,7 @@ from ..schema.selection import (
     SpawnRoleSelection,
 )
 from ..schema.types import SpawnRole
+from ..schema.workspace_setup import matches_preset_snapshot
 from .course_permissions import COURSE_ROLE_PERMISSIONS, CoursePermission
 
 
@@ -73,6 +74,14 @@ class CourseAPI(BaseAPI):
             preset_name=preset_name,
             preset_snapshot=preset,
         )
+
+    def _drop_preset_if_changed(self, term: TermConfig) -> None:
+        """Make the term custom if its values no longer match its preset snapshot."""
+        if term.preset_snapshot is None:
+            return
+        if not matches_preset_snapshot(self.infrastructure_options, term):
+            term.preset_name = None
+            term.preset_snapshot = None
 
     def _setup_for_new_term(self, course: CourseConfig, preset_name: str | None) -> TermConfig:
         """The setup a new term starts with.
@@ -374,6 +383,8 @@ class CourseAPI(BaseAPI):
     ):
         """Set the image for the specified term.
 
+        If the image no longer matches the term's preset, the term becomes custom.
+
         Args:
             user: The user setting the term image
             course_id: The course ID
@@ -382,6 +393,7 @@ class CourseAPI(BaseAPI):
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
         term.image = self.infrastructure_options.resolve_image_selection(image_selection)
+        self._drop_preset_if_changed(term)
         self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_SELECT_IMAGE)
@@ -425,6 +437,8 @@ class CourseAPI(BaseAPI):
     ):
         """Set resource options for the specified term; categories not given stay as they are.
 
+        If the options no longer match the term's preset, the term becomes custom.
+
         Args:
             user: The user setting the term resources
             course_id: The course ID
@@ -445,6 +459,7 @@ class CourseAPI(BaseAPI):
                     role_options.assert_resource_option_exists(category_name, option_name)
                 updated[category_name] = option_name
             term.spawn_role_selections[spawn_role] = SpawnRoleSelection(resource_selections=updated)
+        self._drop_preset_if_changed(term)
         self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_EDIT_ACCESS_PERIOD)

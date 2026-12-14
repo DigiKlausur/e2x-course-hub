@@ -17,7 +17,8 @@ class Environment(BaseModel):
     )
     unavailable: list[UnavailableSelection] = []
     preset_name: str | None = Field(
-        default=None, description="The workspace preset the setup is based on, if any."
+        default=None,
+        description="The workspace preset the term uses; empty for a custom workspace.",
     )
     preset: WorkspacePreset | None = Field(
         default=None,
@@ -35,7 +36,8 @@ class EnvironmentUpdate(BaseModel):
     """Request body for updating the environment configuration of a term.
 
     Without an image tag, the term gets the family's default tag. A preset is applied
-    first, so the other fields adjust it.
+    first; an image or resource options that differ from the term's preset make the term
+    custom (no preset name).
     """
 
     preset_name: str | None = Field(

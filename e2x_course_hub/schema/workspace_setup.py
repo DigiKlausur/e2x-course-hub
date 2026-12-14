@@ -1,7 +1,8 @@
 """How a term's workspace setup relates to the preset it is based on.
 
 The values drive spawning; the preset name is a label, and the snapshot (the preset as
-it was when picked) is what the setup is compared with.
+it was when picked) is what the setup is compared with. A term labelled with a preset has
+the snapshot's values; one whose values differ is custom (see decision 0002).
 """
 
 from enum import StrEnum
@@ -21,9 +22,8 @@ _Key = tuple[str, SpawnRole | None, str | None]
 class WorkspaceSetupStatus(StrEnum):
     """How a term's setup relates to its preset, in order of precedence (last first)."""
 
-    CUSTOM = "custom"  # not based on a preset
+    CUSTOM = "custom"  # no preset, or values that differ from its snapshot
     AS_PICKED = "as_picked"  # values = snapshot = current preset
-    CUSTOMIZED = "customized"  # values differ from the snapshot
     OLDER_VERSION = "older_version"  # values = snapshot, but the preset has changed since
     NEEDS_ATTENTION = "needs_attention"  # a value is no longer in the catalog
 
@@ -84,29 +84,41 @@ def preset_differences(
     return differences
 
 
+def matches_preset_snapshot(catalog: InfrastructureCatalogOptions, term: TermConfig) -> bool:
+    """Whether the term has its preset snapshot's values, with defaults filled in.
+
+    Only then is the term's workspace that preset; otherwise it is custom. The term's tag
+    only counts if the snapshot pins one. False without a snapshot.
+    """
+    snapshot = term.preset_snapshot
+    if snapshot is None:
+        return False
+    term_image = PartialImageSelection(
+        family=term.image.family, tag=term.image.tag if snapshot.image.tag else None
+    )
+    term_values = _values(catalog, term_image, term.spawn_role_selections)
+    return term_values == _preset_values(catalog, snapshot)
+
+
 def compare_with_preset(
     catalog: InfrastructureCatalogOptions, term: TermConfig
 ) -> tuple[WorkspaceSetupStatus, list[PresetDifference]]:
     """The term's setup status, and how the current preset differs from its snapshot.
 
-    The differences are empty without a snapshot or when the provider no longer has the
-    preset.
+    A term whose values differ from its snapshot counts as custom, without differences.
+    The differences are also empty when the provider no longer has the preset.
     """
+    needs_attention = bool(catalog.find_unavailable(term.image, term.spawn_role_selections))
+    if not matches_preset_snapshot(catalog, term):
+        if needs_attention:
+            return WorkspaceSetupStatus.NEEDS_ATTENTION, []
+        return WorkspaceSetupStatus.CUSTOM, []
+
     snapshot = term.preset_snapshot
     current = catalog.workspace_presets.get(term.preset_name) if term.preset_name else None
-    differences = preset_differences(catalog, snapshot, current) if snapshot and current else []
-
-    if catalog.find_unavailable(term.image, term.spawn_role_selections):
+    differences = preset_differences(catalog, snapshot, current) if current else []
+    if needs_attention:
         return WorkspaceSetupStatus.NEEDS_ATTENTION, differences
-    if snapshot is None:
-        return WorkspaceSetupStatus.CUSTOM, differences
-    # The term's tag only counts if the snapshot pins one.
-    term_image = PartialImageSelection(
-        family=term.image.family, tag=term.image.tag if snapshot.image.tag else None
-    )
-    term_values = _values(catalog, term_image, term.spawn_role_selections)
-    if term_values != _preset_values(catalog, snapshot):
-        return WorkspaceSetupStatus.CUSTOMIZED, differences
     if differences:
         return WorkspaceSetupStatus.OLDER_VERSION, differences
     return WorkspaceSetupStatus.AS_PICKED, differences
