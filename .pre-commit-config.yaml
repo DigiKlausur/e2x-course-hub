@@ -29,7 +29,7 @@ repos:
         pass_filenames: false
       - id: ui-prettier
         name: prettier (course-service-ui)
-        entry: bash -c 'cd course-service-ui && npx prettier --write src'
+        entry: bash -c 'cd course-service-ui && npm run format'
         language: system
         files: ^course-service-ui/src/
         pass_filenames: false
