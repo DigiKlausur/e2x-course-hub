@@ -19,7 +19,7 @@ You pick a workspace instead when:
 
 - it is the first semester of the course, or
 - the most recent semester uses something that is no longer offered, for example a
-  retired GPU. The dialog says what is missing.
+  retired GPU or a removed standard workspace. The dialog says what is missing.
 
 Then the dialog shows the standard workspaces as cards. **Details** on a card shows
 its settings; **Use this workspace** selects it and **Back** returns to the form. The
@@ -79,6 +79,7 @@ all of its settings. A badge shows when something deserves a look:
 | -------------------- | -------------------------------------------------------------------- |
 | (none)               | Nothing to do.                                                       |
 | **Update available** | The administrators have changed the standard workspace since this semester picked it. The semester keeps its version until you update. |
+| **No longer offered** | The administrators have removed the standard workspace. The semester keeps its settings, so servers still start; choose another workspace when convenient. |
 | **Needs attention**  | The semester uses something that is no longer offered. Students and graders cannot start their servers until you choose another workspace. |
 
 ### Update to the current version
