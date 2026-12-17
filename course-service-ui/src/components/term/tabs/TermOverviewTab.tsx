@@ -7,10 +7,11 @@ import { StudentAccessPeriodDialog } from "@components/dialogs/StudentAccessPeri
 import { StudentJoinLinkCard } from "@components/term/StudentJoinLinkCard";
 import { WorkspaceSetupCard } from "@components/term/WorkspaceSetupCard";
 import { WorkspaceSetupDialog } from "@components/dialogs/WorkspaceSetupDialog";
+import { WorkspaceDetailsDialog } from "@components/dialogs/WorkspaceDetailsDialog";
+import { WorkspaceUpdateDialog } from "@components/dialogs/WorkspaceUpdateDialog";
 import { AddMembersDialog } from "@components/membership/AddMembersDialog";
 import { TabbedMemberDataTableWithCurrentUser } from "@components/membership/TabbedMemberDataTableWithCurrentUser";
 import { useTerm } from "@hooks/course";
-import { useImageCatalog } from "@hooks/catalog";
 import {
   useObservers,
   useStudents,
@@ -39,15 +40,16 @@ interface Props {
 export function TermOverviewTab({ courseId, termId }: Props) {
   const [addDialogFor, setAddDialogFor] = useState<DialogTarget | null>(null);
   const [accessPeriodDialogOpen, setAccessPeriodDialogOpen] = useState(false);
-  const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
+  const [workspaceDialog, setWorkspaceDialog] = useState<
+    "change" | "details" | "update" | null
+  >(null);
+  const closeWorkspaceDialog = () => setWorkspaceDialog(null);
 
   // The term reports which membership lists this user may see and change.
   // Fetching a list without the matching permission answers 403, so the view
   // flags gate the requests rather than just hiding the results.
   const { data: term, isLoading: termLoading } = useTerm(courseId, termId);
   const members = term?.actions.members;
-
-  const { data: imageCatalog } = useImageCatalog();
 
   const { data: students, isLoading: studentsLoading } = useStudents(
     courseId,
@@ -260,18 +262,33 @@ export function TermOverviewTab({ courseId, termId }: Props) {
         {term && (
           <WorkspaceSetupCard
             environment={term.environment}
-            imageCatalog={imageCatalog?.catalog}
             canChange={term.actions.environment.select}
-            onChange={() => setWorkspaceDialogOpen(true)}
+            onChange={() => setWorkspaceDialog("change")}
+            onShowDetails={() => setWorkspaceDialog("details")}
+            onReviewUpdate={() => setWorkspaceDialog("update")}
           />
         )}
 
-        {term && workspaceDialogOpen && (
+        {term && workspaceDialog === "change" && (
           <WorkspaceSetupDialog
             courseId={courseId}
             termId={termId}
             environment={term.environment}
-            onClose={() => setWorkspaceDialogOpen(false)}
+            onClose={closeWorkspaceDialog}
+          />
+        )}
+        {term && workspaceDialog === "details" && (
+          <WorkspaceDetailsDialog
+            environment={term.environment}
+            onClose={closeWorkspaceDialog}
+          />
+        )}
+        {term && workspaceDialog === "update" && (
+          <WorkspaceUpdateDialog
+            courseId={courseId}
+            termId={termId}
+            environment={term.environment}
+            onClose={closeWorkspaceDialog}
           />
         )}
       </div>

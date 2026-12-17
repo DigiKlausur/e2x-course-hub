@@ -27,6 +27,18 @@ export function draftFromEnvironment(environment: Environment): SetupDraft {
   };
 }
 
+/** The workspace's name: the picked preset's, or "Custom workspace". */
+export function workspaceName(environment: Environment): string {
+  return environment.preset?.display_name ?? workspaceSetupText.customName;
+}
+
+/** What the workspace is for: the picked preset's purpose, or the custom one's. */
+export function workspacePurpose(environment: Environment): string {
+  return (
+    environment.preset?.description ?? workspaceSetupText.customDescription
+  );
+}
+
 /** The preset's values, with the category defaults for a stored snapshot's gaps. */
 export function draftFromPreset(
   preset: WorkspacePreset,
@@ -272,7 +284,7 @@ export const workspaceSetupBadges: Partial<
     { label: string; variant: "warning" | "default" | "error" }
   >
 > = {
-  older_version: { label: "Older version", variant: "default" },
+  older_version: { label: "Update available", variant: "default" },
   needs_attention: { label: "Needs attention", variant: "error" },
 };
 
@@ -303,6 +315,14 @@ export const workspaceSetupText = {
   image: "Image",
   imageTag: "Image version",
   notOffered: "no longer offered",
+  close: "Close",
+  reviewUpdate: "Review update",
+  updateTitle: (name: string) => `Update “${name}”?`,
+  updateDescription:
+    "These settings change to the workspace's current version. Servers started " +
+    "after updating use them.",
+  updateNow: "Update to current version",
+  updateError: "Could not update the workspace",
 };
 
 /**
@@ -336,18 +356,15 @@ export const createSemesterText = {
     "its image. You can change it afterwards.",
 };
 
-function countDifferences(count: number): string {
-  return count === 1 ? "1 difference" : `${count} differences`;
+function countChanges(count: number): string {
+  return count === 1 ? "1 change" : `${count} changes`;
 }
 
 /** The note for a semester whose preset has changed since it was picked. */
-export function describeOlderVersion(
-  presetName: string,
-  differenceCount: number,
-): string {
+export function describeOlderVersion(differenceCount: number): string {
   return (
-    `The “${presetName}” setup has changed since this semester picked it ` +
-    `(${countDifferences(differenceCount)}). Nothing changes for this semester ` +
-    "unless you change it."
+    "A newer version of this workspace is available " +
+    `(${countChanges(differenceCount)}). This semester keeps its version until ` +
+    "you update."
   );
 }

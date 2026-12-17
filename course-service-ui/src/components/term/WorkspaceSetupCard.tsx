@@ -5,31 +5,31 @@ import { Card, CardTitle } from "@components/ui/Card";
 import { describeUnavailable } from "@domain/unavailable";
 import {
   describeOlderVersion,
+  workspaceName,
+  workspacePurpose,
   workspaceSetupBadges,
   workspaceSetupText,
 } from "@domain/workspaceSetup";
-import type { Environment, ImageCatalog } from "@api/types";
+import type { Environment } from "@api/types";
 
 interface Props {
   environment: Environment;
-  imageCatalog: ImageCatalog | undefined;
-  /** Shows the Change button and link when the user may change the setup. */
+  /** Shows the Change button and the update and change links when true. */
   canChange: boolean;
   onChange: () => void;
+  onShowDetails: () => void;
+  onReviewUpdate: () => void;
 }
 
-/** The semester's workspace setup by purpose: the preset, its status and the software. */
+/** The semester's workspace by purpose: its name, status, and details on request. */
 export function WorkspaceSetupCard({
   environment,
-  imageCatalog,
   canChange,
   onChange,
+  onShowDetails,
+  onReviewUpdate,
 }: Props) {
-  const { preset, status, preset_differences, unavailable = [] } = environment;
-  const name = preset?.display_name ?? workspaceSetupText.customName;
-  const purpose = preset?.description ?? workspaceSetupText.customDescription;
-  const family = environment.image.family;
-  const software = imageCatalog?.families[family]?.display_name ?? family;
+  const { status, preset_differences, unavailable = [] } = environment;
   const badge = workspaceSetupBadges[status];
 
   return (
@@ -41,7 +41,9 @@ export function WorkspaceSetupCard({
 
       <div className="rounded-xl border border-gray-200 p-5">
         <div className="flex items-center gap-3">
-          <span className="text-lg font-semibold text-gray-900">{name}</span>
+          <span className="text-lg font-semibold text-gray-900">
+            {workspaceName(environment)}
+          </span>
           {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
           {canChange && (
             <Button variant="secondary" className="ml-auto" onClick={onChange}>
@@ -49,12 +51,29 @@ export function WorkspaceSetupCard({
             </Button>
           )}
         </div>
-        <p className="text-sm text-gray-500 mt-2">{purpose}</p>
-        <p className="text-sm text-gray-900 mt-1">Software: {software}</p>
+        <p className="text-sm text-gray-500 mt-2">
+          {workspacePurpose(environment)}
+        </p>
+        <button
+          type="button"
+          onClick={onShowDetails}
+          className="mt-2 text-sm font-semibold text-hbrs-dark-blue underline"
+        >
+          {workspaceSetupText.details}
+        </button>
 
         {status === "older_version" && (
           <Alert variant="info" className="mt-4">
-            {describeOlderVersion(name, preset_differences.length)}
+            {describeOlderVersion(preset_differences.length)}
+            {canChange && (
+              <button
+                type="button"
+                onClick={onReviewUpdate}
+                className="ml-1 font-semibold underline"
+              >
+                {workspaceSetupText.reviewUpdate}
+              </button>
+            )}
           </Alert>
         )}
 
