@@ -205,8 +205,14 @@ export function CreateTermDialog({
                   </p>
                 ) : (
                   <Alert variant="warning" className="mb-3">
-                    {createSemesterText.latestUnavailable(latest.term_id)}{" "}
-                    {latest.unavailable.map(describeUnavailable).join(" ")}{" "}
+                    {latest.unavailable.length > 0 ? (
+                      <>
+                        {createSemesterText.latestUnavailable(latest.term_id)}{" "}
+                        {latest.unavailable.map(describeUnavailable).join(" ")}
+                      </>
+                    ) : (
+                      createSemesterText.latestNoLongerOffered(latest.term_id)
+                    )}{" "}
                     {createSemesterText.pickPreset}
                   </Alert>
                 )}

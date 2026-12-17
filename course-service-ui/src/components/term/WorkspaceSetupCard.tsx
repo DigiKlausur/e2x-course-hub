@@ -77,6 +77,21 @@ export function WorkspaceSetupCard({
           </Alert>
         )}
 
+        {status === "no_longer_offered" && (
+          <Alert variant="warning" className="mt-4">
+            {workspaceSetupText.noLongerOffered}
+            {canChange && (
+              <button
+                type="button"
+                onClick={onChange}
+                className="ml-1 font-semibold underline"
+              >
+                {workspaceSetupText.chooseAnother}
+              </button>
+            )}
+          </Alert>
+        )}
+
         {status === "needs_attention" && (
           <Alert className="mt-4">
             <ul className="list-disc pl-5">

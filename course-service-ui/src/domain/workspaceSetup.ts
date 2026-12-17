@@ -285,6 +285,7 @@ export const workspaceSetupBadges: Partial<
   >
 > = {
   older_version: { label: "Update available", variant: "default" },
+  no_longer_offered: { label: "No longer offered", variant: "warning" },
   needs_attention: { label: "Needs attention", variant: "error" },
 };
 
@@ -307,6 +308,9 @@ export const workspaceSetupText = {
   needsAttention:
     "Students and graders can't start their servers until another workspace is chosen.",
   chooseAnother: "Choose another workspace",
+  noLongerOffered:
+    "This standard workspace is no longer offered. The semester keeps its settings, " +
+    "so servers still start.",
   dialogDescription:
     "What students and graders get when they start their server: software and computing power.",
   saveError: "Could not save the workspace",
@@ -328,7 +332,8 @@ export const workspaceSetupText = {
 /**
  * Whether a new semester must pick a preset, as the backend decides it: only if the
  * catalog has presets, and the course has no semester yet or its latest semester (by
- * creation date, undated ones oldest) uses values the catalog no longer offers.
+ * creation date, undated ones oldest) uses values or a standard workspace the catalog
+ * no longer offers.
  */
 export function presetRequirement(
   terms: TermSummaryResponse[],
@@ -341,7 +346,9 @@ export function presetRequirement(
         : newest,
     null,
   );
-  const stale = (latest?.unavailable ?? []).length > 0;
+  const stale =
+    (latest?.unavailable ?? []).length > 0 ||
+    latest?.workspace_status === "no_longer_offered";
   return { required: hasPresets && (latest === null || stale), latest };
 }
 
@@ -349,6 +356,8 @@ export const createSemesterText = {
   firstSemester: "Pick a workspace for the first semester of this course.",
   latestUnavailable: (termId: string) =>
     `The workspace of ${termId} is no longer fully available:`,
+  latestNoLongerOffered: (termId: string) =>
+    `The standard workspace of ${termId} is no longer offered.`,
   pickPreset: "Pick a workspace for the new semester.",
   customCard:
     "Starts with the default image and settings. Adjust them after creating.",
