@@ -1005,6 +1005,7 @@ export interface components {
              * @default []
              */
             unavailable: components["schemas"]["UnavailableSelection"][];
+            workspace_status: components["schemas"]["WorkspaceSetupStatus"];
         };
         /**
          * UnavailableSelection
@@ -1083,7 +1084,7 @@ export interface components {
          * @description How a term's setup relates to its preset, in order of precedence (last first).
          * @enum {string}
          */
-        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "needs_attention";
+        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "no_longer_offered" | "needs_attention";
     };
     responses: never;
     parameters: never;

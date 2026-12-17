@@ -147,5 +147,18 @@ def test_a_malformed_workspace_choice_is_rejected(workspace):
         WORKSPACE_CHOICE.validate_python(workspace)
 
 
-def test_a_preset_the_provider_removed_has_no_differences():
-    assert compare_with_preset(CATALOG, _picked()) == (WorkspaceSetupStatus.AS_PICKED, [])
+def test_a_preset_the_provider_removed_is_no_longer_offered():
+    assert compare_with_preset(CATALOG, _picked()) == (WorkspaceSetupStatus.NO_LONGER_OFFERED, [])
+
+
+def test_a_removed_preset_with_a_value_no_longer_in_the_catalog_needs_attention():
+    snapshot = _snapshot(
+        spawn_role_selections={
+            **DATA.spawn_role_selections,
+            SpawnRole.STUDENT: SpawnRoleSelection(resource_selections={"tier": "retired"}),
+        }
+    )
+
+    status, _ = compare_with_preset(CATALOG, _picked(snapshot))
+
+    assert status == WorkspaceSetupStatus.NEEDS_ATTENTION

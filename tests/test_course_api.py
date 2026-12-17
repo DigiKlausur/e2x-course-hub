@@ -138,6 +138,22 @@ def test_new_term_copies_the_preset_label_and_snapshot_of_the_latest_term(reposi
     assert term.preset_snapshot == CATALOG_WITH_PRESETS.workspace_presets["data"]
 
 
+def test_new_term_must_pick_a_preset_if_the_latest_terms_preset_is_no_longer_offered(
+    repository,
+):
+    repository.create_course(make_course())
+    _preset_api(repository).add_term(OWNER, "c1", "latest", workspace=_preset("data"))
+    renamed = InfrastructureCatalogOptions.model_validate(
+        {**CATALOG.model_dump(), "workspace_presets": {"data-renamed": DATA_PRESET}}
+    )
+
+    with pytest.raises(WorkspacePresetRequiredError) as error:
+        CourseAPI(repository, StubCatalogProvider(renamed)).add_term(OWNER, "c1", "new")
+
+    assert error.value.extra["latest_term_id"] == "latest"
+    assert error.value.extra["unavailable"] == []
+
+
 def test_new_term_keeps_the_tag_the_latest_terms_preset_pins(repository):
     pinned = {**DATA_PRESET, "image": {"family": "python", "tag": "2025-09"}}
     catalog = InfrastructureCatalogOptions.model_validate(

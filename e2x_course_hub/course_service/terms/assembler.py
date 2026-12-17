@@ -81,6 +81,7 @@ class TermAssembler:
             created_at=term_config.created_at,
             actions=self._actions(course_id, term_id),
             unavailable=self._unavailable(term_config),
+            workspace_status=compare_with_preset(self.catalog, term_config)[0],
         )
 
     def detail(self, course_id: str, term_id: str, term_config: TermConfig) -> TermDetailResponse:

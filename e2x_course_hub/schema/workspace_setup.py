@@ -25,6 +25,7 @@ class WorkspaceSetupStatus(StrEnum):
     CUSTOM = "custom"  # no preset, or values that differ from its snapshot
     AS_PICKED = "as_picked"  # values = snapshot = current preset
     OLDER_VERSION = "older_version"  # values = snapshot, but the preset has changed since
+    NO_LONGER_OFFERED = "no_longer_offered"  # values = snapshot, but the preset is gone
     NEEDS_ATTENTION = "needs_attention"  # a value is no longer in the catalog
 
 
@@ -125,7 +126,8 @@ def compare_with_preset(
     """The term's setup status, and how the current preset differs from its snapshot.
 
     A term whose values differ from its snapshot counts as custom, without differences.
-    The differences are also empty when the provider no longer has the preset.
+    A preset the catalog no longer has (removed, or its key renamed) has no differences;
+    the term keeps working with its values.
     """
     needs_attention = bool(catalog.find_unavailable(term.image, term.spawn_role_selections))
     if not matches_preset_snapshot(catalog, term):
@@ -138,6 +140,8 @@ def compare_with_preset(
     differences = preset_differences(catalog, snapshot, current) if current else []
     if needs_attention:
         return WorkspaceSetupStatus.NEEDS_ATTENTION, differences
+    if current is None:
+        return WorkspaceSetupStatus.NO_LONGER_OFFERED, []
     if differences:
         return WorkspaceSetupStatus.OLDER_VERSION, differences
     return WorkspaceSetupStatus.AS_PICKED, differences

@@ -3030,6 +3030,9 @@
             "type": "array",
             "title": "Unavailable",
             "default": []
+          },
+          "workspace_status": {
+            "$ref": "#/components/schemas/WorkspaceSetupStatus"
           }
         },
         "type": "object",
@@ -3037,7 +3040,8 @@
           "course_id",
           "term_id",
           "created_at",
-          "actions"
+          "actions",
+          "workspace_status"
         ],
         "title": "TermSummaryResponse"
       },
@@ -3206,6 +3210,7 @@
           "custom",
           "as_picked",
           "older_version",
+          "no_longer_offered",
           "needs_attention"
         ],
         "title": "WorkspaceSetupStatus",

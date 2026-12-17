@@ -4,7 +4,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from ...schema.catalog import UnavailableSelection
 from ...schema.course import StudentAccessPeriod
-from ...schema.workspace_setup import WorkspaceChoice
+from ...schema.workspace_setup import WorkspaceChoice, WorkspaceSetupStatus
 from ..actions import TermActions
 from ..common.schemas import Environment
 
@@ -15,6 +15,7 @@ class TermSummaryResponse(BaseModel):
     created_at: datetime | None
     actions: TermActions
     unavailable: list[UnavailableSelection] = []
+    workspace_status: WorkspaceSetupStatus
 
 
 class TermDetailResponse(BaseModel):

@@ -37,6 +37,8 @@ from ..schema.workspace_setup import (
     CustomWorkspace,
     PresetWorkspace,
     WorkspaceChoice,
+    WorkspaceSetupStatus,
+    compare_with_preset,
     matches_preset_snapshot,
 )
 from .course_permissions import COURSE_ROLE_PERMISSIONS, CoursePermission
@@ -110,8 +112,8 @@ class CourseAPI(BaseAPI):
         copy still matches its preset.
 
         If the catalog has presets, the first term of a course and a term whose latest term
-        uses values the catalog no longer offers must make a choice. Without presets, the
-        first term gets the defaults, and unavailable values are copied as is.
+        uses values or a preset the catalog no longer offers must make a choice. Without
+        presets, the first term gets the defaults, and unavailable values are copied as is.
         """
         if isinstance(workspace, PresetWorkspace):
             return self._setup_from_preset(workspace.preset_name)
@@ -128,6 +130,9 @@ class CourseAPI(BaseAPI):
                 raise WorkspacePresetRequiredError(
                     latest_id, [item.model_dump(mode="json") for item in unavailable]
                 )
+            status, _ = compare_with_preset(catalog, latest)
+            if status == WorkspaceSetupStatus.NO_LONGER_OFFERED:
+                raise WorkspacePresetRequiredError(latest_id)
         if latest is None:
             return self._custom_setup()
         family = catalog.image_family_options.families.get(latest.image.family)
