@@ -277,7 +277,7 @@ export function describeDifference(
   };
 }
 
-/** The badge next to the setup's name; statuses without one show none. */
+/** The badge next to the workspace's name; statuses without one show none. */
 export const workspaceSetupBadges: Partial<
   Record<
     WorkspaceSetupStatus,
@@ -289,7 +289,7 @@ export const workspaceSetupBadges: Partial<
 };
 
 export const workspaceSetupText = {
-  title: "Workspace setup",
+  title: "Workspace",
   description:
     "What students and graders get when they start their server in this semester.",
   customName: "Custom workspace",
@@ -305,11 +305,11 @@ export const workspaceSetupText = {
   useThis: "Use this workspace",
   defaultOption: "default",
   needsAttention:
-    "Students and graders can't start their servers until another setup is chosen.",
-  chooseAnother: "Choose another setup",
+    "Students and graders can't start their servers until another workspace is chosen.",
+  chooseAnother: "Choose another workspace",
   dialogDescription:
     "What students and graders get when they start their server: software and computing power.",
-  saveError: "Could not save the workspace setup",
+  saveError: "Could not save the workspace",
   changed: "· changed",
   changesApply: "Changes apply to servers started after saving.",
   image: "Image",
@@ -346,16 +346,15 @@ export function presetRequirement(
 }
 
 export const createSemesterText = {
-  firstSemester:
-    "Pick a workspace setup for the first semester of this course.",
+  firstSemester: "Pick a workspace for the first semester of this course.",
   latestUnavailable: (termId: string) =>
-    `The setup of ${termId} is no longer fully available:`,
-  pickPreset: "Pick a workspace setup for the new semester.",
+    `The workspace of ${termId} is no longer fully available:`,
+  pickPreset: "Pick a workspace for the new semester.",
   customCard:
     "Starts with the default image and settings. Adjust them after creating.",
   copiesLatest: (termId: string) =>
-    `Starts with the workspace setup of ${termId}, with the current version of ` +
-    "its image. You can change it afterwards.",
+    `Starts with a copy of the workspace of ${termId}. You can change it ` +
+    "afterwards.",
 };
 
 function countChanges(count: number): string {

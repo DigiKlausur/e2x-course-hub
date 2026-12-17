@@ -62,7 +62,7 @@ export function CreateCourseDialog({
       open={open}
       onClose={handleClose}
       title="Create Course"
-      description="Provide basic course metadata. The workspace setup is chosen when you create the first semester."
+      description="Provide basic course metadata. The workspace is chosen when you create the first semester."
       footer={
         <>
           <Button

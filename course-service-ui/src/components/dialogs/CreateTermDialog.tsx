@@ -32,7 +32,7 @@ interface Props {
   terms: TermSummaryResponse[];
   /**
    * `accessPeriod` is `null` when student access is not restricted; `workspace` is
-   * `null` to copy the latest semester's setup.
+   * `null` to copy the latest semester's workspace.
    */
   onCreate: (
     termId: string,
@@ -195,7 +195,7 @@ export function CreateTermDialog({
 
           <div className="mt-5">
             <p className="block text-sm font-semibold mb-1.5">
-              Workspace setup
+              {workspaceSetupText.title}
             </p>
             {presetRequired ? (
               <>
