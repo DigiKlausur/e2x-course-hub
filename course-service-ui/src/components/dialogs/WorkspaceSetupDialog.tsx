@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Alert } from "@components/ui/Alert";
 import { Badge } from "@components/ui/Badge";
 import { Button } from "@components/ui/Button";
+import { FooterLink } from "@components/ui/FooterLink";
 import { Modal } from "@components/ui/Modal";
 import { PresetCards } from "@components/workspace/PresetCards";
+import { PresetDetails } from "@components/workspace/PresetDetails";
 import { WorkspaceEditor } from "@components/workspace/WorkspaceEditor";
 import {
   useImageCatalog,
@@ -144,23 +146,7 @@ export function WorkspaceSetupDialog({
       )}
 
       {detailsPreset ? (
-        detailsDraft &&
-        imageCatalog &&
-        resourceCatalog && (
-          <>
-            <p className="text-sm font-semibold text-gray-900">
-              {detailsPreset.display_name}
-            </p>
-            <p className="text-sm text-gray-500 mb-4">
-              {detailsPreset.description}
-            </p>
-            <WorkspaceEditor
-              draft={detailsDraft}
-              imageCatalog={imageCatalog.catalog}
-              resourceCatalog={resourceCatalog.catalog}
-            />
-          </>
-        )
+        <PresetDetails preset={detailsPreset} />
       ) : showEditor ? (
         imageCatalog &&
         resourceCatalog && (
@@ -193,24 +179,5 @@ export function WorkspaceSetupDialog({
         </>
       )}
     </Modal>
-  );
-}
-
-/** A small text button on the left of the footer, for moving between views. */
-function FooterLink({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-sm font-semibold text-hbrs-dark-blue underline"
-    >
-      {children}
-    </button>
   );
 }

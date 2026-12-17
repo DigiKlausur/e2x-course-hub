@@ -11,7 +11,11 @@ import { CreateTermDialog } from "@components/dialogs/CreateTermDialog";
 import { UnavailableSemestersAlert } from "@components/course/UnavailableSemestersAlert";
 import { useCourseMetadata, useCourse, useCreateTerm } from "@hooks/course";
 import { courseActionText } from "@domain/actions";
-import type { StudentAccessPeriod, TermSummaryResponse } from "@api/types";
+import type {
+  StudentAccessPeriod,
+  TermSummaryResponse,
+  WorkspaceChoice,
+} from "@api/types";
 
 interface Props {
   courseId: string;
@@ -70,15 +74,13 @@ export function CourseOverviewTab({ courseId }: Props) {
   const handleCreate = async (
     termId: string,
     accessPeriod: StudentAccessPeriod | null,
-    presetName: string | null,
+    workspace: WorkspaceChoice | null,
   ) => {
     await createTerm.mutateAsync({
       termId,
       termConfig: {
         ...(accessPeriod ? { access_period: accessPeriod } : {}),
-        ...(presetName
-          ? { workspace: { kind: "preset", preset_name: presetName } }
-          : {}),
+        ...(workspace ? { workspace } : {}),
       },
     });
     navigate(`/course/${courseId}/term/${termId}`);

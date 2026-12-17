@@ -59,6 +59,9 @@ export type EnvironmentUpdate = Omit<
 export type WorkspacePreset = Schemas["WorkspacePreset"];
 export type WorkspaceSetupStatus = Schemas["WorkspaceSetupStatus"];
 export type PresetDifference = Schemas["PresetDifference"];
+/** A new semester's workspace: a standard one, or custom with the defaults. */
+export type WorkspaceChoice =
+  Schemas["PresetWorkspace"] | Schemas["CustomWorkspace"];
 /** Keyed by preset name, in display order. */
 export type WorkspacePresetsResponse = Schemas["WorkspacePresetsResponse"];
 

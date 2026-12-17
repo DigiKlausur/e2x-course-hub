@@ -9,6 +9,10 @@ interface Props {
   onShowDetails?: (name: string) => void;
   /** Shows the Custom workspace card, which calls this when picked. */
   onSelectCustom?: () => void;
+  /** Marks the Custom card as selected. */
+  customSelected?: boolean;
+  /** The Custom card's text, if not the default one. */
+  customDescription?: string;
 }
 
 /** The standard workspaces as cards (name and purpose), plus Custom. */
@@ -18,6 +22,8 @@ export function PresetCards({
   onSelect,
   onShowDetails,
   onSelectCustom,
+  customSelected = false,
+  customDescription = workspaceSetupText.customCardDescription,
 }: Props) {
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -63,14 +69,17 @@ export function PresetCards({
         <button
           type="button"
           onClick={onSelectCustom}
-          className="text-left rounded-xl border-2 border-dashed border-gray-300 bg-white p-5 hover:border-gray-400 transition-colors"
+          aria-pressed={customSelected}
+          className={`text-left rounded-xl border-2 border-dashed p-5 transition-colors ${
+            customSelected
+              ? "border-hbrs-dark-blue bg-hbrs-light-blue/30"
+              : "border-gray-300 bg-white hover:border-gray-400"
+          }`}
         >
           <div className="font-semibold text-gray-900">
             {workspaceSetupText.customName}
           </div>
-          <div className="text-sm text-gray-500 mt-1">
-            {workspaceSetupText.customCardDescription}
-          </div>
+          <div className="text-sm text-gray-500 mt-1">{customDescription}</div>
         </button>
       )}
     </div>

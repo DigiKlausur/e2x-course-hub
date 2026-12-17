@@ -351,6 +351,8 @@ export const createSemesterText = {
   latestUnavailable: (termId: string) =>
     `The setup of ${termId} is no longer fully available:`,
   pickPreset: "Pick a workspace setup for the new semester.",
+  customCard:
+    "Starts with the default image and settings. Adjust them after creating.",
   copiesLatest: (termId: string) =>
     `Starts with the workspace setup of ${termId}, with the current version of ` +
     "its image. You can change it afterwards.",
