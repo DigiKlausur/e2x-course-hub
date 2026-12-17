@@ -12,6 +12,7 @@ from e2x_course_hub.schema.workspace_setup import (
     WorkspaceChoice,
     WorkspaceSetupStatus,
     compare_with_preset,
+    displayed_preset,
 )
 
 DATA = CATALOG_WITH_PRESETS.workspace_presets["data"]
@@ -149,6 +150,23 @@ def test_a_malformed_workspace_choice_is_rejected(workspace):
 
 def test_a_preset_the_provider_removed_is_no_longer_offered():
     assert compare_with_preset(CATALOG, _picked()) == (WorkspaceSetupStatus.NO_LONGER_OFFERED, [])
+
+
+def test_the_displayed_preset_has_the_current_texts_and_the_snapshots_values():
+    snapshot = _snapshot(display_name="Old name", description="Old purpose")
+    term = _picked(snapshot)
+
+    shown = displayed_preset(CATALOG_WITH_PRESETS, term)
+
+    assert (shown.display_name, shown.description) == (DATA.display_name, DATA.description)
+    assert shown.spawn_role_selections == snapshot.spawn_role_selections
+    assert compare_with_preset(CATALOG_WITH_PRESETS, term)[0] == WorkspaceSetupStatus.AS_PICKED
+
+
+def test_a_removed_preset_is_displayed_with_the_snapshots_texts():
+    snapshot = _snapshot(display_name="Old name")
+
+    assert displayed_preset(CATALOG, _picked(snapshot)).display_name == "Old name"
 
 
 def test_a_removed_preset_with_a_value_no_longer_in_the_catalog_needs_attention():

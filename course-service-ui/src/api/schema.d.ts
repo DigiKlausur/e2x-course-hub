@@ -573,7 +573,7 @@ export interface components {
              * @description The workspace preset the term uses; empty for a custom workspace.
              */
             preset_name?: string | null;
-            /** @description The preset as it was when picked, so its name and purpose show even if the provider has changed or removed it since. */
+            /** @description The preset as it was when picked, with the provider's current name and purpose; with the picked ones if the provider has removed it since. */
             preset?: components["schemas"]["WorkspacePreset"] | null;
             /** @default custom */
             status: components["schemas"]["WorkspaceSetupStatus"];

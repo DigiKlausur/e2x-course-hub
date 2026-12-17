@@ -22,8 +22,8 @@ class Environment(BaseModel):
     )
     preset: WorkspacePreset | None = Field(
         default=None,
-        description="The preset as it was when picked, so its name and purpose show even "
-        "if the provider has changed or removed it since.",
+        description="The preset as it was when picked, with the provider's current name "
+        "and purpose; with the picked ones if the provider has removed it since.",
     )
     status: WorkspaceSetupStatus = WorkspaceSetupStatus.CUSTOM
     preset_differences: list[PresetDifference] = Field(

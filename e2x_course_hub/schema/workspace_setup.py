@@ -120,6 +120,23 @@ def matches_preset_snapshot(catalog: InfrastructureCatalogOptions, term: TermCon
     return term_values == _preset_values(catalog, snapshot)
 
 
+def displayed_preset(
+    catalog: InfrastructureCatalogOptions, term: TermConfig
+) -> WorkspacePreset | None:
+    """The term's preset snapshot with the provider's current name and purpose.
+
+    Texts are not part of a preset's version, so they follow the catalog; a preset the
+    catalog no longer has keeps the snapshot's texts. None without a snapshot.
+    """
+    snapshot = term.preset_snapshot
+    current = catalog.workspace_presets.get(term.preset_name) if term.preset_name else None
+    if snapshot is None or current is None:
+        return snapshot
+    return snapshot.model_copy(
+        update={"display_name": current.display_name, "description": current.description}
+    )
+
+
 def compare_with_preset(
     catalog: InfrastructureCatalogOptions, term: TermConfig
 ) -> tuple[WorkspaceSetupStatus, list[PresetDifference]]:

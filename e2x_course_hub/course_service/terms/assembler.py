@@ -2,7 +2,11 @@ from e2x_hub_rbac.auth import PermissionChecker
 
 from ...schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from ...schema.course import StudentAccessPeriod, TermConfig
-from ...schema.workspace_setup import compare_with_preset, matches_preset_snapshot
+from ...schema.workspace_setup import (
+    compare_with_preset,
+    displayed_preset,
+    matches_preset_snapshot,
+)
 from ..actions import TermActions, term_actions, user_can
 from ..common.schemas import Environment
 from .schemas import TermDetailResponse, TermSummaryResponse
@@ -37,7 +41,7 @@ class TermAssembler:
         return Environment(
             image=term_config.image.model_dump(),
             preset_name=term_config.preset_name if is_preset else None,
-            preset=term_config.preset_snapshot if is_preset else None,
+            preset=displayed_preset(self.catalog, term_config) if is_preset else None,
             status=status,
             preset_differences=differences,
             resource_selections={
