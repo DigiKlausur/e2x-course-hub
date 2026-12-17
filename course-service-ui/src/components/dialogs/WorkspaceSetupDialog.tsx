@@ -67,12 +67,8 @@ export function WorkspaceSetupDialog({
   const detailsPreset =
     view === "details" && detailsOf ? presetCatalog[detailsOf] : undefined;
   const detailsDraft =
-    detailsPreset && imageCatalog && resourceCatalog
-      ? draftFromPreset(
-          detailsPreset,
-          imageCatalog.catalog,
-          resourceCatalog.catalog,
-        )
+    detailsPreset && resourceCatalog
+      ? draftFromPreset(detailsPreset, resourceCatalog.catalog)
       : undefined;
 
   const showDetails = (name: string) => {

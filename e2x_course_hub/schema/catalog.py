@@ -2,7 +2,7 @@ from typing import Callable, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .selection import ImageSelection, PartialImageSelection, SpawnRoleSelection
+from .selection import ImageSelection, SpawnRoleSelection
 from .types import SpawnRole
 
 
@@ -205,8 +205,9 @@ class WorkspacePreset(BaseModel):
 
     display_name: str = Field(min_length=1)
     description: str = Field(min_length=1, description="What the preset is for.")
-    image: PartialImageSelection = Field(
-        description="Without a tag, the image family's default tag is used."
+    image: ImageSelection = Field(
+        description="The image family and the tag the preset pins; a new tag is a new "
+        "version of the preset."
     )
     spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = Field(default_factory=dict)
 
@@ -252,7 +253,7 @@ class InfrastructureCatalogOptions(BaseModel):
 
     def find_unavailable(
         self,
-        image: ImageSelection | PartialImageSelection,
+        image: ImageSelection,
         spawn_role_selections: dict[SpawnRole, SpawnRoleSelection],
     ) -> list[UnavailableSelection]:
         """List what is missing from the catalog; a tag is only checked if its family exists.
@@ -263,9 +264,7 @@ class InfrastructureCatalogOptions(BaseModel):
         unavailable = []
         if _fails(lambda: images.assert_family_and_tag_exists(image.family, tag=None)):
             unavailable.append(UnavailableSelection(kind="image_family", name=image.family))
-        elif image.tag is not None and _fails(
-            lambda: images.assert_family_and_tag_exists(image.family, image.tag)
-        ):
+        elif _fails(lambda: images.assert_family_and_tag_exists(image.family, image.tag)):
             unavailable.append(UnavailableSelection(kind="image_tag", name=image.tag))
         for role, selection in spawn_role_selections.items():
             role_options = self.spawn_role_options.get(role)
@@ -280,12 +279,6 @@ class InfrastructureCatalogOptions(BaseModel):
                         )
                     )
         return unavailable
-
-    def resolve_image_selection(self, image: PartialImageSelection) -> ImageSelection:
-        """The image, with the family's default tag where no tag is given."""
-        self.image_family_options.assert_family_and_tag_exists(image.family, image.tag)
-        default_tag = self.image_family_options.families[image.family].default_tag
-        return ImageSelection(family=image.family, tag=image.tag or default_tag)
 
     def get_default_image_selection(self) -> ImageSelection:
         return ImageSelection(

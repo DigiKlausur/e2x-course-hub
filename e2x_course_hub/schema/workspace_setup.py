@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .catalog import InfrastructureCatalogOptions, WorkspacePreset
 from .course import TermConfig
-from .selection import PartialImageSelection, SpawnRoleSelection
+from .selection import ImageSelection, SpawnRoleSelection
 from .types import SpawnRole
 
 # (kind, spawn role, category) -> value
@@ -61,13 +61,14 @@ class PresetDifference(BaseModel):
 
 def _values(
     catalog: InfrastructureCatalogOptions,
-    image: PartialImageSelection,
+    image: ImageSelection,
     spawn_role_selections: dict[SpawnRole, SpawnRoleSelection],
 ) -> dict[_Key, str]:
-    """The setup's values with category defaults filled in. The tag counts only if given."""
-    values: dict[_Key, str] = {("image_family", None, None): image.family}
-    if image.tag is not None:
-        values[("image_tag", None, None)] = image.tag
+    """The setup's values with category defaults filled in."""
+    values: dict[_Key, str] = {
+        ("image_family", None, None): image.family,
+        ("image_tag", None, None): image.tag,
+    }
     for role, role_options in catalog.spawn_role_options.items():
         selection = spawn_role_selections.get(role, SpawnRoleSelection())
         resolved = role_options.resolve_resource_selections(selection.resource_selections)
@@ -108,16 +109,13 @@ def preset_differences(
 def matches_preset_snapshot(catalog: InfrastructureCatalogOptions, term: TermConfig) -> bool:
     """Whether the term has its preset snapshot's values, with defaults filled in.
 
-    Only then is the term's workspace that preset; otherwise it is custom. The term's tag
-    only counts if the snapshot pins one. False without a snapshot.
+    Only then is the term's workspace that preset; otherwise it is custom. False without
+    a snapshot.
     """
     snapshot = term.preset_snapshot
     if snapshot is None:
         return False
-    term_image = PartialImageSelection(
-        family=term.image.family, tag=term.image.tag if snapshot.image.tag else None
-    )
-    term_values = _values(catalog, term_image, term.spawn_role_selections)
+    term_values = _values(catalog, term.image, term.spawn_role_selections)
     return term_values == _preset_values(catalog, snapshot)
 
 

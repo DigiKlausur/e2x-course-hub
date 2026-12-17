@@ -18,7 +18,6 @@ from ..schema.catalog import (
 from ..schema.selection import (
     CourseReference,
     ImageSelection,
-    PartialImageSelection,
     SpawnOffering,
     SpawnRoleSelection,
     SpawnSelection,
@@ -35,7 +34,6 @@ __all__ = [
     "ImageTagInfo",
     "InfrastructureCatalogOptions",
     "InfrastructureCatalogProvider",
-    "PartialImageSelection",
     "ResourceCategory",
     "ResourceOption",
     "SpawnOffering",

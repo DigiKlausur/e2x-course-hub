@@ -4,11 +4,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from e2x_course_hub.schema.catalog import WorkspacePreset
 from e2x_course_hub.schema.course import TermConfig
-from e2x_course_hub.schema.selection import (
-    ImageSelection,
-    PartialImageSelection,
-    SpawnRoleSelection,
-)
+from e2x_course_hub.schema.selection import ImageSelection, SpawnRoleSelection
 from e2x_course_hub.schema.types import SpawnRole
 from e2x_course_hub.schema.workspace_setup import (
     PresetDifference,
@@ -105,14 +101,27 @@ def test_a_value_no_longer_in_the_catalog_needs_attention():
     assert status == WorkspaceSetupStatus.NEEDS_ATTENTION
 
 
-def test_the_tag_only_counts_if_the_preset_pins_one():
-    pinned = _snapshot(image=PartialImageSelection(family="python", tag="2026-09"))
+def test_another_tag_makes_the_term_custom():
+    status, _ = compare_with_preset(CATALOG_WITH_PRESETS, _picked(tag="2025-09"))
 
-    other_tag = compare_with_preset(CATALOG_WITH_PRESETS, _picked(tag="2025-09"))
-    other_than_pinned = compare_with_preset(CATALOG_WITH_PRESETS, _picked(pinned, "2025-09"))
+    assert status == WorkspaceSetupStatus.CUSTOM
 
-    assert other_tag[0] == WorkspaceSetupStatus.AS_PICKED
-    assert other_than_pinned[0] == WorkspaceSetupStatus.CUSTOM
+
+def test_a_new_tag_in_the_preset_is_an_older_version():
+    old = _snapshot(image=ImageSelection(family="python", tag="2025-09"))
+
+    assert compare_with_preset(CATALOG_WITH_PRESETS, _picked(old, "2025-09")) == (
+        WorkspaceSetupStatus.OLDER_VERSION,
+        [
+            PresetDifference(
+                kind="image_tag",
+                spawn_role=None,
+                category=None,
+                snapshot_value="2025-09",
+                current_value="2026-09",
+            )
+        ],
+    )
 
 
 WORKSPACE_CHOICE = TypeAdapter(WorkspaceChoice)

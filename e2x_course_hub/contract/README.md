@@ -86,7 +86,7 @@ InfrastructureCatalogOptions
 │       └── options: {name → ResourceOption(display_name, description, warning?, metadata?)}
 └── workspace_presets: {name → WorkspacePreset}          # optional, in display order
     ├── display_name, description
-    ├── image: PartialImageSelection                      # no tag → family's default tag
+    ├── image: ImageSelection(family, tag)                # the tag is required
     └── spawn_role_selections: {SpawnRole → SpawnRoleSelection(resource_selections)}
 ```
 
@@ -94,10 +94,12 @@ A resource category is one independent choice per spawn role, such as the resour
 (Small / Medium / Large) or the GPU. A term picks one option per category.
 
 A workspace preset is a named starting point for a term, such as "Data" or "GPU": an
-image plus resource options per role. Unlike a term, a preset must select an option for
-every category of every spawn role, so it is fully explicit. A preset snapshot stored
-with a term may predate a category; there, as in a term, a missing category uses its
-default. A provider without presets leaves the field out.
+image plus resource options per role. A preset names its image tag, and unlike a term,
+it must select an option for every category of every spawn role, so it is fully
+explicit. A new tag is a new version of the preset: terms that picked it are offered
+the update. A preset snapshot stored with a term may predate a category; there, as in a
+term, a missing category uses its default. A provider without presets leaves the field
+out.
 
 Everything else a spawn needs (environment variables, mounts, …) is decided by the
 provider per spawn role; the course hub never sees it.

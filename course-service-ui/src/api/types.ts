@@ -31,8 +31,8 @@ export type PartialSpawnRoleMap<T> = Partial<Record<SpawnRole, T>>;
 
 // ── Selections ───────────────────────────────────────────────────────
 export type SpawnRole = Schemas["SpawnRole"];
-/** A course has no tag; each new semester gets the family's default tag. */
-export type ImageSelection = Schemas["PartialImageSelection"];
+/** An image family and its tag; both are always given. */
+export type ImageSelection = Schemas["ImageSelection"];
 export type SpawnRoleSelection = Schemas["SpawnRoleSelection"];
 /** A selection that is no longer in the catalog, so notebook servers cannot use it. */
 export type UnavailableSelection = Schemas["UnavailableSelection"];

@@ -552,7 +552,7 @@ export interface components {
          * @description Response body containing the environment configuration of a term.
          */
         Environment: {
-            image: components["schemas"]["PartialImageSelection"];
+            image: components["schemas"]["ImageSelection"];
             /**
              * Resource Selections
              * @description Per spawn role: category name -> option name, for every category in the catalog. A category the term has no value for shows its default.
@@ -588,9 +588,8 @@ export interface components {
          * EnvironmentUpdate
          * @description Request body for updating the environment configuration of a term.
          *
-         *     Without an image tag, the term gets the family's default tag. A preset is applied
-         *     first; an image or resource options that differ from the term's preset make the term
-         *     custom (no preset name).
+         *     A preset is applied first; an image or resource options that differ from the term's
+         *     preset make the term custom (no preset name).
          */
         EnvironmentUpdate: {
             /**
@@ -598,7 +597,7 @@ export interface components {
              * @description A workspace preset whose image and resources replace the term's.
              */
             preset_name?: string | null;
-            image?: components["schemas"]["PartialImageSelection"] | null;
+            image?: components["schemas"]["ImageSelection"] | null;
             /**
              * Resource Selections
              * @description Per spawn role: category name -> option name. Only the categories given are changed; null resets a category to the catalog's default.
@@ -649,7 +648,7 @@ export interface components {
         };
         /**
          * ImageSelection
-         * @description A selection of an image family and a tag; PartialImageSelection has an optional tag.
+         * @description A selection of an image family and a tag; both are always given.
          */
         ImageSelection: {
             /** Family */
@@ -717,16 +716,6 @@ export interface components {
              * @description Usernames to remove.
              */
             remove?: string[];
-        };
-        /**
-         * PartialImageSelection
-         * @description A partial selection of an image family and an optional tag.
-         */
-        PartialImageSelection: {
-            /** Family */
-            family: string;
-            /** Tag */
-            tag?: string | null;
         };
         /**
          * PresetDifference
@@ -1071,8 +1060,8 @@ export interface components {
              * @description What the preset is for.
              */
             description: string;
-            /** @description Without a tag, the image family's default tag is used. */
-            image: components["schemas"]["PartialImageSelection"];
+            /** @description The image family and the tag the preset pins; a new tag is a new version of the preset. */
+            image: components["schemas"]["ImageSelection"];
             /** Spawn Role Selections */
             spawn_role_selections?: {
                 [key: string]: components["schemas"]["SpawnRoleSelection"];

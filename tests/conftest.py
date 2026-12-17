@@ -67,7 +67,7 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
 DATA_PRESET = {
     "display_name": "Data",
     "description": "For data analysis",
-    "image": {"family": "python"},
+    "image": {"family": "python", "tag": "2026-09"},
     "spawn_role_selections": {
         SpawnRole.STUDENT: {"resource_selections": {"tier": "medium", "gpu": "none"}},
         SpawnRole.GRADER: {"resource_selections": {"tier": "small", "gpu": "none"}},

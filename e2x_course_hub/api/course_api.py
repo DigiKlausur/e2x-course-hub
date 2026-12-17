@@ -30,7 +30,6 @@ from ..schema.course import (
 )
 from ..schema.selection import (
     ImageSelection,
-    PartialImageSelection,
     SpawnRoleSelection,
 )
 from ..schema.types import SpawnRole
@@ -74,7 +73,7 @@ class CourseAPI(BaseAPI):
         if preset is None:
             raise WorkspacePresetNotFoundError(preset_name)
         return TermConfig(
-            image=catalog.resolve_image_selection(preset.image),
+            image=preset.image,
             spawn_role_selections=preset.spawn_role_selections,
             preset_name=preset_name,
             preset_snapshot=preset,
@@ -106,9 +105,9 @@ class CourseAPI(BaseAPI):
 
         With a preset, the preset's; with a custom workspace, the defaults (see
         `_custom_setup`). Without a choice, a copy of the latest term's, including its
-        preset label and snapshot, but with the image family's current default tag, so a
-        new term never starts on an old image. If the snapshot pins a tag, the term's tag
-        is kept, so the copy still matches its preset.
+        preset label and snapshot. A custom setup gets the image family's current default
+        tag, so a new term never starts on an old image; a preset's tag is kept, so the
+        copy still matches its preset.
 
         If the catalog has presets, the first term of a course and a term whose latest term
         uses values the catalog no longer offers must make a choice. Without presets, the
@@ -132,8 +131,7 @@ class CourseAPI(BaseAPI):
         if latest is None:
             return self._custom_setup()
         family = catalog.image_family_options.families.get(latest.image.family)
-        pins_tag = latest.preset_snapshot is not None and latest.preset_snapshot.image.tag
-        keep_tag = pins_tag or family is None
+        keep_tag = latest.preset_snapshot is not None or family is None
         return TermConfig(
             image=ImageSelection(
                 family=latest.image.family,
@@ -393,7 +391,7 @@ class CourseAPI(BaseAPI):
         user: UserLike,
         course_id: str,
         term_id: str,
-        image_selection: PartialImageSelection,
+        image_selection: ImageSelection,
         session: Optional[Session] = None,
     ):
         """Set the image for the specified term.
@@ -407,7 +405,8 @@ class CourseAPI(BaseAPI):
             image_selection: The image selection object containing the new image information
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
-        term.image = self.infrastructure_options.resolve_image_selection(image_selection)
+        self.infrastructure_options.assert_image_selection_exists(image_selection)
+        term.image = image_selection
         self._drop_preset_if_changed(term)
         self.course_repository.update_course(course_id, course, session=session)
 

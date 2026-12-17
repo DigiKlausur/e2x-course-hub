@@ -22,18 +22,16 @@ export interface SetupDraft {
 export function draftFromEnvironment(environment: Environment): SetupDraft {
   return {
     family: environment.image.family,
-    tag: environment.image.tag ?? "",
+    tag: environment.image.tag,
     resources: environment.resource_selections,
   };
 }
 
-/** The preset's values, with the family's default tag and the category defaults. */
+/** The preset's values, with the category defaults for a stored snapshot's gaps. */
 export function draftFromPreset(
   preset: WorkspacePreset,
-  imageCatalog: ImageCatalog,
   resourceCatalog: ResourceCatalog,
 ): SetupDraft {
-  const family = preset.image.family;
   const resources: ResourceSelections = {};
   for (const role of Object.keys(resourceCatalog) as SpawnRole[]) {
     const selected = preset.spawn_role_selections?.[role]?.resource_selections;
@@ -45,8 +43,8 @@ export function draftFromPreset(
     );
   }
   return {
-    family,
-    tag: preset.image.tag ?? imageCatalog.families[family]?.default_tag ?? "",
+    family: preset.image.family,
+    tag: preset.image.tag,
     resources,
   };
 }
