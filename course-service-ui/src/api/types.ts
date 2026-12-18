@@ -15,7 +15,7 @@
  * FastAPI faithfully emits `propertyNames: {$ref: SpawnRole}` for them, but
  * openapi-typescript discards `propertyNames` and widens the result to an open
  * `{ [key: string]: T }` index signature. Under that signature `catalog.student`
- * type-checks as a guaranteed `ResourceTierOptions` even when the key is absent,
+ * type-checks as a guaranteed entry even when the key is absent,
  * and a typo like `catalog.studnet` type-checks too. Re-narrowing to the
  * generated `SpawnRole` union restores both checks. The union itself still comes
  * from the schema, so adding a spawn role on the backend propagates here.
@@ -31,31 +31,39 @@ export type PartialSpawnRoleMap<T> = Partial<Record<SpawnRole, T>>;
 
 // ── Selections ───────────────────────────────────────────────────────
 export type SpawnRole = Schemas["SpawnRole"];
-/** A course has no tag; each new semester gets the family's default tag. */
-export type ImageSelection = Schemas["PartialImageSelection"];
+/** An image family and its tag; both are always given. */
+export type ImageSelection = Schemas["ImageSelection"];
 export type SpawnRoleSelection = Schemas["SpawnRoleSelection"];
 /** A selection that is no longer in the catalog, so notebook servers cannot use it. */
 export type UnavailableSelection = Schemas["UnavailableSelection"];
 
-export type ResourcesSelection = PartialSpawnRoleMap<string>;
-export type ProfileSelection = PartialSpawnRoleMap<string>;
+/** Per spawn role: resource category name → option name. */
+export type ResourceSelections = PartialSpawnRoleMap<Record<string, string>>;
 
 // ── Environment ──────────────────────────────────────────────────────
 export type Environment = Omit<
   Schemas["Environment"],
-  "resources" | "profiles"
+  "resource_selections"
 > & {
-  resources: ResourcesSelection;
-  profiles: ProfileSelection;
+  resource_selections: ResourceSelections;
 };
 
 export type EnvironmentUpdate = Omit<
   Schemas["EnvironmentUpdate"],
-  "resources" | "profiles"
+  "resource_selections"
 > & {
-  resources?: ResourcesSelection | null;
-  profiles?: ProfileSelection | null;
+  resource_selections?: ResourceSelections | null;
 };
+
+// ── Workspace setup ──────────────────────────────────────────────────
+export type WorkspacePreset = Schemas["WorkspacePreset"];
+export type WorkspaceSetupStatus = Schemas["WorkspaceSetupStatus"];
+export type PresetDifference = Schemas["PresetDifference"];
+/** A new semester's workspace: a standard one, or custom with the defaults. */
+export type WorkspaceChoice =
+  Schemas["PresetWorkspace"] | Schemas["CustomWorkspace"];
+/** Keyed by preset name, in display order. */
+export type WorkspacePresetsResponse = Schemas["WorkspacePresetsResponse"];
 
 // ── Courses ──────────────────────────────────────────────────────────
 // The response variant: the UI only reads metadata, and only responses carry
@@ -65,23 +73,13 @@ export type CourseMetadataUpdate = Schemas["CourseMetadataUpdate"];
 export type CourseActions = Schemas["CourseActions"];
 export type LmsActions = Schemas["LmsActions"];
 
-export type CourseConfig = Omit<
-  Schemas["CourseConfig"],
-  "spawn_role_selections" | "terms"
-> & {
-  spawn_role_selections: SpawnRoleMap<SpawnRoleSelection>;
+export type CourseConfig = Omit<Schemas["CourseConfig"], "terms"> & {
   /** Keyed by term id, not by spawn role. */
   terms?: Record<string, TermConfig>;
 };
 
 export type CourseSummaryResponse = Schemas["CourseSummaryResponse"];
-
-export type CourseDetailResponse = Omit<
-  Schemas["CourseDetailResponse"],
-  "environment"
-> & {
-  environment: Environment;
-};
+export type CourseDetailResponse = Schemas["CourseDetailResponse"];
 
 export type CourseCollectionResponse = Schemas["CourseCollectionResponse"];
 
@@ -126,33 +124,24 @@ export type MembershipPatch = Schemas["MembershipPatch"];
 
 // ── Infrastructure catalogs ──────────────────────────────────────────
 // The backend names these `*Options`; the UI has always called them catalogs.
-export type ProfileOption = Schemas["ProfileOption"];
-export type ProfileDetails = Schemas["ProfileOptions"];
 export type TagInfo = Schemas["ImageTagInfo"];
 export type ImageFamily = Schemas["ImageFamilyOption"];
 export type ImageCatalog = Schemas["ImageFamilyOptions"];
-export type ResourceTier = Schemas["ResourceTierOption"];
-export type ResourceTiers = Schemas["ResourceTierOptions"];
+export type ResourceOption = Schemas["ResourceOption"];
+export type ResourceCategory = Schemas["ResourceCategory"];
 
-export type ResourceCatalog = SpawnRoleMap<ResourceTiers>;
-export type ProfileCatalog = SpawnRoleMap<ProfileDetails>;
+/** Per spawn role: resource category name → category. */
+export type ResourceCatalog = SpawnRoleMap<Record<string, ResourceCategory>>;
 
 export type CatalogActions = Schemas["CatalogActions"];
 
 export type ImageCatalogResponse = Schemas["ImageCatalogResponse"];
 
 export type ResourceCatalogResponse = Omit<
-  Schemas["ResourceTiersResponse"],
+  Schemas["ResourceCategoriesResponse"],
   "catalog"
 > & {
   catalog: ResourceCatalog;
-};
-
-export type ProfileCatalogResponse = Omit<
-  Schemas["ProfileCatalogResponse"],
-  "catalog"
-> & {
-  catalog: ProfileCatalog;
 };
 
 // ── Me ───────────────────────────────────────────────────────────────

@@ -1,25 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
+from .catalog import WorkspacePreset
 from .selection import ImageSelection, SpawnRoleSelection, SpawnSelection
 from .types import SpawnRole
 
-
-class SpawnRoleConfigMixin(BaseModel):
-    """Shared configuration for anything that maps spawn roles to selections."""
-
-    spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = Field(
-        ...,
-        description="Per-spawn role selection configuration.",
-    )
-
-    def get_resource_selections(self) -> dict[SpawnRole, str]:
-        return {role: sel.resource_tier_name for role, sel in self.spawn_role_selections.items()}
-
-    def get_profile_selections(self) -> dict[SpawnRole, str]:
-        return {role: sel.profile_name for role, sel in self.spawn_role_selections.items()}
+# Sorts terms created before creation dates were recorded as the oldest.
+_UNKNOWN_CREATION = datetime.min.replace(tzinfo=timezone.utc)
 
 
 class StudentAccessPeriod(BaseModel):
@@ -74,12 +63,25 @@ class StudentJoinTarget(StudentAccessPeriod):
     term_id: str
 
 
-class TermConfig(SpawnRoleConfigMixin, StudentAccessPeriod):
+class TermConfig(StudentAccessPeriod):
     """Configuration for a specific term."""
 
     image: ImageSelection = Field(
         ...,
         description="Image configuration.",
+    )
+    spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = Field(
+        ...,
+        description="Per-spawn role selection configuration.",
+    )
+    preset_name: str | None = Field(
+        default=None,
+        description="Name of the workspace preset the setup is based on. A label only: "
+        "spawning uses the values above. Empty for a custom setup.",
+    )
+    preset_snapshot: WorkspacePreset | None = Field(
+        default=None,
+        description="The preset as it was when it was picked, to compare the setup with.",
     )
 
     # Hidden from the API schema: TermConfig is only used as request input, and
@@ -90,13 +92,15 @@ class TermConfig(SpawnRoleConfigMixin, StudentAccessPeriod):
         "Empty for terms created before this was recorded.",
     )
 
+    def get_spawn_role_selection(self, spawn_role: SpawnRole) -> SpawnRoleSelection:
+        """The term's selection for the role; empty (all category defaults) without one."""
+        return self.spawn_role_selections.get(spawn_role, SpawnRoleSelection())
+
     def get_spawn_selection(self, spawn_role: SpawnRole) -> SpawnSelection:
-        selection = self.spawn_role_selections[spawn_role]
         return SpawnSelection(
             spawn_role=spawn_role,
             image=self.image,
-            resource_tier_name=selection.resource_tier_name,
-            profile_name=selection.profile_name,
+            resource_selections=self.get_spawn_role_selection(spawn_role).resource_selections,
         )
 
 
@@ -119,14 +123,18 @@ class CourseMetadata(BaseModel):
     )
 
 
-class CourseConfig(SpawnRoleConfigMixin):
+class CourseConfig(BaseModel):
     metadata: CourseMetadata = Field(..., description="Metadata information about the course.")
-    image_family: str = Field(
-        ...,
-        min_length=1,
-        description="Image family for new terms; each gets the family's default tag.",
-    )
     terms: dict[str, TermConfig] = Field(
         default_factory=dict,
-        description="Per-term configuration overrides.",
+        description="Per-term configuration.",
     )
+
+    def get_latest_term_id(self) -> str | None:
+        """The ID of the most recently created term, which a new term copies; None without
+        terms."""
+        if not self.terms:
+            return None
+        return max(
+            self.terms, key=lambda term_id: self.terms[term_id].created_at or _UNKNOWN_CREATION
+        )

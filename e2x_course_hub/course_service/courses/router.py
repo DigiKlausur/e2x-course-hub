@@ -9,7 +9,6 @@ from ..common.dependency_types import (
     DBSession,
     MembershipAPIDep,
 )
-from ..common.schemas import Environment, EnvironmentUpdate
 from ..terms.schemas import TermSummaryResponse
 from .dependencies import CourseAssemblerDep, CourseCollectionAssemblerDep, LoadedCourse
 from .schemas import (
@@ -94,35 +93,6 @@ async def update_course_metadata(
         user, course_id, body.course_name, body.description, session=session
     )
     return course_api.get_course_metadata(user, course_id, session=session)
-
-
-# ── Environment ──────────────────────────────────────────────────────
-@router.get("/{course_id}/environment", response_model=Environment)
-async def get_course_environment(
-    course_assembler: CourseAssemblerDep,
-    course: LoadedCourse,
-) -> Environment:
-    return course_assembler.environment(course)
-
-
-@router.patch("/{course_id}/environment", response_model=Environment)
-async def patch_course_environment(
-    course_id: str,
-    update: EnvironmentUpdate,
-    user: CurrentUser,
-    course_api: CourseAPIDep,
-    session: DBSession,
-    course_assembler: CourseAssemblerDep,
-) -> Environment:
-    if update.image is not None:
-        course_api.set_course_image(user, course_id, update.image.family, session=session)
-    if update.resources is not None:
-        course_api.set_course_resources(user, course_id, update.resources, session=session)
-    if update.profiles is not None:
-        course_api.set_course_profiles(user, course_id, update.profiles, session=session)
-    return course_assembler.environment(
-        course_api.get_course(user=user, course_id=course_id, session=session)
-    )
 
 
 @router.get("/{course_id}/terms", response_model=list[TermSummaryResponse])

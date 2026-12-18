@@ -16,11 +16,12 @@ from e2x_course_hub.schema.types import SpawnRole
 
 IMAGE = ImageSelection(family="python", tag="latest")
 SELECTIONS = {
-    role: SpawnRoleSelection(resource_tier_name="small", profile_name="default")
+    role: SpawnRoleSelection(resource_selections={"tier": "small", "gpu": "none"})
     for role in SpawnRole
 }
 
-# Matches the selections of `make_course`; "2026-09" is the default over an older tag.
+# Matches `SELECTIONS`, which holds every default: "2026-09" over an older tag,
+# "small" over "medium" and "none" over "l40s".
 CATALOG = InfrastructureCatalogOptions.model_validate(
     {
         "image_family_options": {
@@ -36,13 +37,25 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
         },
         "spawn_role_options": {
             role: {
-                "profile_options": {
-                    "default_profile": "default",
-                    "profiles": {"default": {"display_name": "Default"}},
-                },
-                "resource_tier_options": {
-                    "default_tier": "small",
-                    "tiers": {"small": {"display_name": "Small", "description": "Small"}},
+                "resource_categories": {
+                    "tier": {
+                        "display_name": "Resources",
+                        "description": "CPU and memory",
+                        "default_option": "small",
+                        "options": {
+                            "small": {"display_name": "Small", "description": "Small"},
+                            "medium": {"display_name": "Medium", "description": "Medium"},
+                        },
+                    },
+                    "gpu": {
+                        "display_name": "GPU",
+                        "description": "Graphics card",
+                        "default_option": "none",
+                        "options": {
+                            "none": {"display_name": "No GPU", "description": "No GPU"},
+                            "l40s": {"display_name": "L40S", "description": "L40S"},
+                        },
+                    },
                 },
             }
             for role in SpawnRole
@@ -51,12 +64,29 @@ CATALOG = InfrastructureCatalogOptions.model_validate(
 )
 
 
-class StubCatalogProvider:
-    """Provides the test catalog in place of the infrastructure spawner."""
+DATA_PRESET = {
+    "display_name": "Data",
+    "description": "For data analysis",
+    "image": {"family": "python", "tag": "2026-09"},
+    "spawn_role_selections": {
+        SpawnRole.STUDENT: {"resource_selections": {"tier": "medium", "gpu": "none"}},
+        SpawnRole.GRADER: {"resource_selections": {"tier": "small", "gpu": "none"}},
+    },
+}
 
-    @classmethod
-    def get_infrastructure_catalog(cls) -> InfrastructureCatalogOptions:
-        return CATALOG
+CATALOG_WITH_PRESETS = InfrastructureCatalogOptions.model_validate(
+    {**CATALOG.model_dump(), "workspace_presets": {"data": DATA_PRESET}}
+)
+
+
+class StubCatalogProvider:
+    """Provides a test catalog in place of the infrastructure spawner."""
+
+    def __init__(self, catalog: InfrastructureCatalogOptions = CATALOG):
+        self._catalog = catalog
+
+    def get_infrastructure_catalog(self) -> InfrastructureCatalogOptions:
+        return self._catalog
 
 
 def make_term(**fields) -> TermConfig:
@@ -66,8 +96,6 @@ def make_term(**fields) -> TermConfig:
 def make_course(course_id: str = "c1", terms: dict[str, TermConfig] | None = None) -> CourseConfig:
     return CourseConfig(
         metadata=CourseMetadata(course_id=course_id, course_name="Course"),
-        image_family=IMAGE.family,
-        spawn_role_selections=SELECTIONS,
         terms=terms or {},
     )
 

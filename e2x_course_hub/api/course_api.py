@@ -13,12 +13,11 @@ from ..db.repository import CourseRepository
 from ..errors import (
     CourseExistsError,
     CourseNotFoundError,
-    ImageFamilyNotFoundError,
-    ProfileNotFoundError,
-    ResourceTierNotFoundError,
     StudentJoinLinkInvalidError,
     TermExistsError,
     TermNotFoundError,
+    WorkspacePresetNotFoundError,
+    WorkspacePresetRequiredError,
 )
 from ..schema.catalog import InfrastructureCatalogOptions
 from ..schema.course import (
@@ -31,11 +30,17 @@ from ..schema.course import (
 )
 from ..schema.selection import (
     ImageSelection,
-    PartialImageSelection,
     SpawnRoleSelection,
-    SpawnSelection,
 )
 from ..schema.types import SpawnRole
+from ..schema.workspace_setup import (
+    CustomWorkspace,
+    PresetWorkspace,
+    WorkspaceChoice,
+    WorkspaceSetupStatus,
+    compare_with_preset,
+    matches_preset_snapshot,
+)
 from .course_permissions import COURSE_ROLE_PERMISSIONS, CoursePermission
 
 
@@ -63,29 +68,84 @@ class CourseAPI(BaseAPI):
     def infrastructure_options(self) -> InfrastructureCatalogOptions:
         return self._infrastructure_catalog_provider.get_infrastructure_catalog()
 
-    def assert_infrastructure_options_exist(self, course: CourseConfig):
-        """Assert that the infrastructure options specified in the course exist in the catalog.
-
-        Args:
-            course: The CourseConfig object containing the course configuration
-        Raises:
-            ImageFamilyNotFoundError: If the image family does not exist in the catalog
-            ResourceTierNotFoundError: If a resource tier does not exist in the catalog
-            ProfileNotFoundError: If a profile does not exist in the catalog
-        """
-        unavailable = self.infrastructure_options.find_unavailable(
-            PartialImageSelection(family=course.image_family), course.spawn_role_selections
+    def _setup_from_preset(self, preset_name: str) -> TermConfig:
+        """A setup with the preset's values, labelled with the preset and its snapshot."""
+        catalog = self.infrastructure_options
+        preset = catalog.workspace_presets.get(preset_name)
+        if preset is None:
+            raise WorkspacePresetNotFoundError(preset_name)
+        return TermConfig(
+            image=preset.image,
+            spawn_role_selections=preset.spawn_role_selections,
+            preset_name=preset_name,
+            preset_snapshot=preset,
         )
-        if not unavailable:
+
+    def _drop_preset_if_changed(self, term: TermConfig) -> None:
+        """Make the term custom if its values no longer match its preset snapshot."""
+        if term.preset_snapshot is None:
             return
-        first = unavailable[0]
-        match first.kind:
-            case "image_family":
-                raise ImageFamilyNotFoundError(first.name)
-            case "resource_tier":
-                raise ResourceTierNotFoundError(first.name, str(first.spawn_role))
-            case "profile":
-                raise ProfileNotFoundError(first.name, str(first.spawn_role))
+        if not matches_preset_snapshot(self.infrastructure_options, term):
+            term.preset_name = None
+            term.preset_snapshot = None
+
+    def _custom_setup(self) -> TermConfig:
+        """The default image and no stored resource choices.
+
+        Every category then follows the catalog's current default, even if the provider
+        changes it later.
+        """
+        return TermConfig(
+            image=self.infrastructure_options.get_default_image_selection(),
+            spawn_role_selections={},
+        )
+
+    def _setup_for_new_term(
+        self, course: CourseConfig, workspace: WorkspaceChoice | None
+    ) -> TermConfig:
+        """The setup a new term starts with.
+
+        With a preset, the preset's; with a custom workspace, the defaults (see
+        `_custom_setup`). Without a choice, a copy of the latest term's, including its
+        preset label and snapshot. A custom setup gets the image family's current default
+        tag, so a new term never starts on an old image; a preset's tag is kept, so the
+        copy still matches its preset.
+
+        If the catalog has presets, the first term of a course and a term whose latest term
+        uses values or a preset the catalog no longer offers must make a choice. Without
+        presets, the first term gets the defaults, and unavailable values are copied as is.
+        """
+        if isinstance(workspace, PresetWorkspace):
+            return self._setup_from_preset(workspace.preset_name)
+        if isinstance(workspace, CustomWorkspace):
+            return self._custom_setup()
+        catalog = self.infrastructure_options
+        latest_id = course.get_latest_term_id()
+        latest = course.terms[latest_id] if latest_id is not None else None
+        if catalog.workspace_presets:
+            if latest is None:
+                raise WorkspacePresetRequiredError()
+            unavailable = catalog.find_unavailable(latest.image, latest.spawn_role_selections)
+            if unavailable:
+                raise WorkspacePresetRequiredError(
+                    latest_id, [item.model_dump(mode="json") for item in unavailable]
+                )
+            status, _ = compare_with_preset(catalog, latest)
+            if status == WorkspaceSetupStatus.NO_LONGER_OFFERED:
+                raise WorkspacePresetRequiredError(latest_id)
+        if latest is None:
+            return self._custom_setup()
+        family = catalog.image_family_options.families.get(latest.image.family)
+        keep_tag = latest.preset_snapshot is not None or family is None
+        return TermConfig(
+            image=ImageSelection(
+                family=latest.image.family,
+                tag=latest.image.tag if keep_tag else family.default_tag,
+            ),
+            spawn_role_selections=latest.spawn_role_selections,
+            preset_name=latest.preset_name,
+            preset_snapshot=latest.preset_snapshot,
+        )
 
     def _get_course(self, course_id: str, session: Optional[Session] = None) -> CourseConfig:
         """Get a course by ID, raises CourseNotFoundError if not found."""
@@ -196,7 +256,6 @@ class CourseAPI(BaseAPI):
         """
         if self.course_repository.get_course(course.metadata.course_id, session=session):
             raise CourseExistsError(course.metadata.course_id)
-        self.assert_infrastructure_options_exist(course)
         return self.course_repository.create_course(course, session=session)
 
     @require_permission(CoursePermission.COURSE_REMOVE)
@@ -250,38 +309,30 @@ class CourseAPI(BaseAPI):
         course_id: str,
         term_id: str,
         access_period: Optional[StudentAccessPeriod] = None,
+        workspace: Optional[WorkspaceChoice] = None,
         session: Optional[Session] = None,
     ) -> TermConfig:
-        """Add a new term with the course's image family, resources and profiles.
+        """Add a new term with a standard or custom workspace, or a copy of the latest term's.
 
-        The term gets the image family's current default tag, so new terms never
-        start with an outdated tag.
+        See `_setup_for_new_term` for what is copied and when a choice is required.
 
         Args:
             user: The user adding the term
             course_id: The course ID
             term_id: The term ID
             access_period: When students may spawn the term; empty means no limit
+            workspace: A standard (preset) or custom workspace; empty to copy the latest term
         Raises:
             TermExistsError: If a term with the same ID already exists
-            ImageFamilyNotFoundError: If the course's image family is not in the catalog
-            ResourceTierNotFoundError: If a course's resource tier is not in the catalog
-            ProfileNotFoundError: If a course's profile is not in the catalog
+            WorkspacePresetNotFoundError: If the preset is not in the catalog
+            WorkspacePresetRequiredError: If no workspace is given but a choice is required
         Returns:
             The TermConfig object for the newly added term
         """
         course = self._get_course(course_id, session=session)
         if term_id in course.terms:
             raise TermExistsError(course_id, term_id)
-        self.assert_infrastructure_options_exist(course)
-        families = self.infrastructure_options.image_family_options.families
-        term = TermConfig(
-            image=ImageSelection(
-                family=course.image_family,
-                tag=families[course.image_family].default_tag,
-            ),
-            spawn_role_selections=course.spawn_role_selections,
-        )
+        term = self._setup_for_new_term(course, workspace)
         if access_period is not None:
             term.student_access_start = access_period.student_access_start
             term.student_access_end = access_period.student_access_end
@@ -323,112 +374,6 @@ class CourseAPI(BaseAPI):
         _, term = self._get_course_and_term(course_id, term_id, session=session)
         return term
 
-    @require_permission(CoursePermission.COURSE_SELECT_IMAGE)
-    def set_course_image(
-        self,
-        user: UserLike,
-        course_id: str,
-        image_family: str,
-        session: Optional[Session] = None,
-    ):
-        """Set the image family that new terms of the specified course get.
-
-        Args:
-            user: The user setting the course image
-            course_id: The course ID
-            image_family: The image family; new terms get its default tag
-        """
-        course = self._get_course(course_id, session=session)
-        self.infrastructure_options.image_family_options.assert_family_and_tag_exists(
-            image_family, tag=None
-        )
-        course.image_family = image_family
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.COURSE_SELECT_RESOURCES)
-    def set_course_resources(
-        self,
-        user: UserLike,
-        course_id: str,
-        resources_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default resource tier for the specified course.
-
-        Args:
-            user: The user setting the course resources
-            course_id: The course ID
-            resources_selection: The resource selection object containing the new resource tier
-                information
-        """
-        course = self._get_course(course_id, session=session)
-        for spawn_role, tier_name in resources_selection.items():
-            current_selection = course.spawn_role_selections[spawn_role]
-            if current_selection.resource_tier_name == tier_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
-
-            course.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name, profile_name=current_selection.profile_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.COURSE_SELECT_PROFILES)
-    def set_course_profiles(
-        self,
-        user: UserLike,
-        course_id: str,
-        profiles_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default profile selection for the specified course.
-
-        Args:
-            user: The user setting the course profiles
-            course_id: The course ID
-            profiles_selection: The profile selection object containing the new profile selection
-                information
-        """
-        course = self._get_course(course_id, session=session)
-        for spawn_role, profile_name in profiles_selection.items():
-            current_selection = course.spawn_role_selections[spawn_role]
-            if current_selection.profile_name == profile_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_profile_exists(spawn_role, profile_name)
-            course.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=current_selection.resource_tier_name, profile_name=profile_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
-
-    @require_permission(CoursePermission.TERM_SELECT_PROFILES)
-    def set_term_profiles(
-        self,
-        user: UserLike,
-        course_id: str,
-        term_id: str,
-        profiles_selection: dict[SpawnRole, str],
-        session: Optional[Session] = None,
-    ):
-        """Set the default profile selection for the specified term.
-
-        Args:
-            user: The user setting the term profiles
-            course_id: The course ID
-            term_id: The term ID
-            profiles_selection: The profile selection object containing the new profile selection
-                information
-        """
-        course, term = self._get_course_and_term(course_id, term_id, session=session)
-        for spawn_role, profile_name in profiles_selection.items():
-            current_selection = term.spawn_role_selections[spawn_role]
-            if current_selection.profile_name == profile_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_profile_exists(spawn_role, profile_name)
-            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=current_selection.resource_tier_name, profile_name=profile_name
-            )
-        self.course_repository.update_course(course_id, course, session=session)
-
     @require_permission(CoursePermission.TERM_VIEW)
     def get_term_image(
         self, user: UserLike, course_id: str, term_id: str, session: Optional[Session] = None
@@ -451,10 +396,12 @@ class CourseAPI(BaseAPI):
         user: UserLike,
         course_id: str,
         term_id: str,
-        image_selection: PartialImageSelection,
+        image_selection: ImageSelection,
         session: Optional[Session] = None,
     ):
         """Set the image for the specified term.
+
+        If the image no longer matches the term's preset, the term becomes custom.
 
         Args:
             user: The user setting the term image
@@ -463,37 +410,40 @@ class CourseAPI(BaseAPI):
             image_selection: The image selection object containing the new image information
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
-        resolved_image_selection = ImageSelection(
-            family=image_selection.family,
-            tag=image_selection.tag
-            or self.infrastructure_options.image_family_options.families[
-                image_selection.family
-            ].default_tag,
-        )
-        self.infrastructure_options.assert_image_selection_exists(resolved_image_selection)
-        term.image = resolved_image_selection
+        self.infrastructure_options.assert_image_selection_exists(image_selection)
+        term.image = image_selection
+        self._drop_preset_if_changed(term)
         self.course_repository.update_course(course_id, course, session=session)
 
-    @require_permission(CoursePermission.TERM_VIEW)
-    def get_term_spawn_selections(
-        self, user: UserLike, course_id: str, term_id: str, session: Optional[Session] = None
-    ) -> dict[SpawnRole, SpawnSelection]:
-        """Retrieve the spawn selections for the specified term.
+    @require_permission(CoursePermission.TERM_SELECT_IMAGE)
+    @require_permission(CoursePermission.TERM_SELECT_RESOURCES)
+    def set_term_preset(
+        self,
+        user: UserLike,
+        course_id: str,
+        term_id: str,
+        preset_name: str,
+        session: Optional[Session] = None,
+    ):
+        """Replace the term's image and resources with a workspace preset's.
+
+        The term is labelled with the preset and keeps a snapshot of it, to compare with.
 
         Args:
-            user: The user requesting the term spawn selections
+            user: The user picking the preset
             course_id: The course ID
             term_id: The term ID
-        Returns:
-            A dictionary mapping spawn roles to their respective SpawnSelection objects for the term
+            preset_name: The name of the preset in the catalog
+        Raises:
+            WorkspacePresetNotFoundError: If the preset is not in the catalog
         """
-        _, term = self._get_course_and_term(course_id, term_id, session=session)
-        spawn_selections = {}
-        for spawn_role in SpawnRole:
-            term_selection = term.get_spawn_selection(spawn_role)
-            default_selection = self.infrastructure_options.get_default_spawn_selection(spawn_role)
-            spawn_selections[spawn_role] = term_selection.with_fallback(default_selection)
-        return spawn_selections
+        course, term = self._get_course_and_term(course_id, term_id, session=session)
+        setup = self._setup_from_preset(preset_name)
+        term.image = setup.image
+        term.spawn_role_selections = setup.spawn_role_selections
+        term.preset_name = setup.preset_name
+        term.preset_snapshot = setup.preset_snapshot
+        self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_SELECT_RESOURCES)
     def set_term_resources(
@@ -501,28 +451,34 @@ class CourseAPI(BaseAPI):
         user: UserLike,
         course_id: str,
         term_id: str,
-        resources_selection: dict[SpawnRole, str],
+        resource_selections: dict[SpawnRole, dict[str, str | None]],
         session: Optional[Session] = None,
     ):
-        """Set the resource tier for the specified term.
+        """Set resource options for the specified term; categories not given stay as they are.
+
+        If the options no longer match the term's preset, the term becomes custom.
 
         Args:
             user: The user setting the term resources
             course_id: The course ID
             term_id: The term ID
-            resources_selection: The resource selection object containing the new resource tier
-                information
+            resource_selections: Per spawn role, the category name -> option name to set;
+                None removes the stored choice, so the category uses the catalog's default
         """
         course, term = self._get_course_and_term(course_id, term_id, session=session)
-        for spawn_role, tier_name in resources_selection.items():
-            current_selection = term.spawn_role_selections[spawn_role]
-            if current_selection.resource_tier_name == tier_name:
-                continue  # No change needed
-            self.infrastructure_options.assert_resource_tier_exists(spawn_role, tier_name)
-
-            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(
-                resource_tier_name=tier_name, profile_name=current_selection.profile_name
-            )
+        for spawn_role, changes in resource_selections.items():
+            current = term.get_spawn_role_selection(spawn_role).resource_selections
+            role_options = self.infrastructure_options.get_spawn_role_options(spawn_role)
+            updated = dict(current)
+            for category_name, option_name in changes.items():
+                if option_name is None:
+                    updated.pop(category_name, None)
+                    continue
+                if current.get(category_name) != option_name:
+                    role_options.assert_resource_option_exists(category_name, option_name)
+                updated[category_name] = option_name
+            term.spawn_role_selections[spawn_role] = SpawnRoleSelection(resource_selections=updated)
+        self._drop_preset_if_changed(term)
         self.course_repository.update_course(course_id, course, session=session)
 
     @require_permission(CoursePermission.TERM_EDIT_ACCESS_PERIOD)

@@ -58,24 +58,6 @@ export interface paths {
         patch: operations["update_course_metadata_v1_courses__course_id__metadata_patch"];
         trace?: never;
     };
-    "/v1/courses/{course_id}/environment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Course Environment */
-        get: operations["get_course_environment_v1_courses__course_id__environment_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Course Environment */
-        patch: operations["patch_course_environment_v1_courses__course_id__environment_patch"];
-        trace?: never;
-    };
     "/v1/courses/{course_id}/terms": {
         parameters: {
             query?: never;
@@ -200,7 +182,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalogs/resource-tiers": {
+    "/v1/catalogs/resource-categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -208,7 +190,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Resources */
-        get: operations["list_resources_v1_catalogs_resource_tiers_get"];
+        get: operations["list_resources_v1_catalogs_resource_categories_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -217,15 +199,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalogs/profile-catalog": {
+    "/v1/catalogs/workspace-presets": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Profiles */
-        get: operations["list_profiles_v1_catalogs_profile_catalog_get"];
+        /** List Workspace Presets */
+        get: operations["list_workspace_presets_v1_catalogs_workspace_presets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -435,7 +417,6 @@ export interface components {
             /** Remove */
             remove: boolean;
             metadata: components["schemas"]["CourseMetadataActions"];
-            environment: components["schemas"]["CourseEnvironmentActions"];
             terms: components["schemas"]["CourseTermsActions"];
             members: components["schemas"]["CourseMembersActions"];
         };
@@ -447,23 +428,11 @@ export interface components {
         };
         /** CourseConfig */
         CourseConfig: {
-            /**
-             * Spawn Role Selections
-             * @description Per-spawn role selection configuration.
-             */
-            spawn_role_selections: {
-                [key: string]: components["schemas"]["SpawnRoleSelection"];
-            };
             /** @description Metadata information about the course. */
             metadata: components["schemas"]["CourseMetadata"];
             /**
-             * Image Family
-             * @description Image family for new terms; each gets the family's default tag.
-             */
-            image_family: string;
-            /**
              * Terms
-             * @description Per-term configuration overrides.
+             * @description Per-term configuration.
              */
             terms?: {
                 [key: string]: components["schemas"]["TermConfig"];
@@ -472,15 +441,9 @@ export interface components {
         /** CourseDetailResponse */
         CourseDetailResponse: {
             metadata: components["schemas"]["CourseMetadataResponse"];
-            environment: components["schemas"]["Environment"];
             /** Terms */
             terms: components["schemas"]["TermSummaryResponse"][];
             actions: components["schemas"]["CourseActions"];
-        };
-        /** CourseEnvironmentActions */
-        CourseEnvironmentActions: {
-            /** Select */
-            select: boolean;
         };
         /** CourseMembersActions */
         CourseMembersActions: {
@@ -559,54 +522,90 @@ export interface components {
         };
         /**
          * CreateTermRequest
-         * @description Request body for creating a term. The term's environment comes from the course.
+         * @description Request body for creating a term.
+         *
+         *     The term's environment comes from a standard workspace (a preset), is a custom workspace
+         *     with the defaults, or is copied from the latest term. If the catalog has presets, the
+         *     first term and a term whose latest term is no longer fully available must choose.
          */
         CreateTermRequest: {
             access_period?: components["schemas"]["StudentAccessPeriod"] | null;
+            /**
+             * Workspace
+             * @description A standard (`kind: preset`) or custom (`kind: custom`) workspace. Empty to copy the latest term.
+             */
+            workspace?: (components["schemas"]["PresetWorkspace"] | components["schemas"]["CustomWorkspace"]) | null;
+        };
+        /**
+         * CustomWorkspace
+         * @description A custom workspace: the default image and every category's default option.
+         */
+        CustomWorkspace: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "custom";
         };
         /**
          * Environment
-         * @description Response body containing the environment configuration of a course or term.
-         *
-         *     A course has no image tag; each new term gets the family's default tag.
+         * @description Response body containing the environment configuration of a term.
          */
         Environment: {
-            image: components["schemas"]["PartialImageSelection"];
+            image: components["schemas"]["ImageSelection"];
             /**
-             * Resources
+             * Resource Selections
+             * @description Per spawn role: category name -> option name, for every category in the catalog. A category the term has no value for shows its default.
              * @default {}
              */
-            resources: {
-                [key: string]: string;
-            };
-            /**
-             * Profiles
-             * @default {}
-             */
-            profiles: {
-                [key: string]: string;
+            resource_selections: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             };
             /**
              * Unavailable
              * @default []
              */
             unavailable: components["schemas"]["UnavailableSelection"][];
+            /**
+             * Preset Name
+             * @description The workspace preset the term uses; empty for a custom workspace.
+             */
+            preset_name?: string | null;
+            /** @description The preset as it was when picked, with the provider's current name and purpose; with the picked ones if the provider has removed it since. */
+            preset?: components["schemas"]["WorkspacePreset"] | null;
+            /** @default custom */
+            status: components["schemas"]["WorkspaceSetupStatus"];
+            /**
+             * Preset Differences
+             * @description Where the provider's current preset differs from the one picked.
+             * @default []
+             */
+            preset_differences: components["schemas"]["PresetDifference"][];
         };
         /**
          * EnvironmentUpdate
-         * @description Request body for updating the environment configuration of a course or term.
+         * @description Request body for updating the environment configuration of a term.
          *
-         *     A course ignores the image tag; a term without one gets the family's default tag.
+         *     A preset is applied first; an image or resource options that differ from the term's
+         *     preset make the term custom (no preset name).
          */
         EnvironmentUpdate: {
-            image?: components["schemas"]["PartialImageSelection"] | null;
-            /** Resources */
-            resources?: {
-                [key: string]: string;
-            } | null;
-            /** Profiles */
-            profiles?: {
-                [key: string]: string;
+            /**
+             * Preset Name
+             * @description A workspace preset whose image and resources replace the term's.
+             */
+            preset_name?: string | null;
+            image?: components["schemas"]["ImageSelection"] | null;
+            /**
+             * Resource Selections
+             * @description Per spawn role: category name -> option name. Only the categories given are changed; null resets a category to the catalog's default.
+             */
+            resource_selections?: {
+                [key: string]: {
+                    [key: string]: string | null;
+                };
             } | null;
         };
         /** HTTPValidationError */
@@ -649,7 +648,7 @@ export interface components {
         };
         /**
          * ImageSelection
-         * @description A selection of an image family and an optional tag.
+         * @description A selection of an image family and a tag; both are always given.
          */
         ImageSelection: {
             /** Family */
@@ -677,7 +676,6 @@ export interface components {
         LmsCatalogsActions: {
             images: components["schemas"]["CatalogActions"];
             resources: components["schemas"]["CatalogActions"];
-            profiles: components["schemas"]["CatalogActions"];
         };
         /** LmsCoursesActions */
         LmsCoursesActions: {
@@ -720,50 +718,70 @@ export interface components {
             remove?: string[];
         };
         /**
-         * PartialImageSelection
-         * @description A partial selection of an image family and an optional tag.
+         * PresetDifference
+         * @description A value in which the provider's current preset differs from the term's snapshot.
          */
-        PartialImageSelection: {
-            /** Family */
-            family: string;
-            /** Tag */
-            tag?: string | null;
+        PresetDifference: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image_family" | "image_tag" | "resource_option";
+            spawn_role?: components["schemas"]["SpawnRole"] | null;
+            /** Category */
+            category?: string | null;
+            /** Snapshot Value */
+            snapshot_value?: string | null;
+            /** Current Value */
+            current_value?: string | null;
         };
-        /** ProfileCatalogResponse */
-        ProfileCatalogResponse: {
+        /**
+         * PresetWorkspace
+         * @description A standard workspace: the term gets the preset's values.
+         */
+        PresetWorkspace: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "preset";
+            /** Preset Name */
+            preset_name: string;
+        };
+        /** ResourceCategoriesResponse */
+        ResourceCategoriesResponse: {
             actions: components["schemas"]["CatalogActions"];
             /** Catalog */
             catalog: {
-                [key: string]: components["schemas"]["ProfileOptions"];
+                [key: string]: {
+                    [key: string]: components["schemas"]["ResourceCategory"];
+                };
             };
         };
         /**
-         * ProfileOption
-         * @description A profile option for a specific spawn role.
+         * ResourceCategory
+         * @description One independent resource choice of a spawn role, e.g. the resource tier or the GPU.
+         *
+         *     A term without a value for the category uses its default option, so the default
+         *     should be the safe choice (e.g. "No GPU").
          */
-        ProfileOption: {
+        ResourceCategory: {
             /** Display Name */
             display_name: string;
             /** Description */
-            description?: string | null;
-        };
-        /**
-         * ProfileOptions
-         * @description A collection of profile options for a specific spawn role.
-         */
-        ProfileOptions: {
-            /** Default Profile */
-            default_profile: string;
-            /** Profiles */
-            profiles: {
-                [key: string]: components["schemas"]["ProfileOption"];
+            description: string;
+            /** Default Option */
+            default_option: string;
+            /** Options */
+            options: {
+                [key: string]: components["schemas"]["ResourceOption"];
             };
         };
         /**
-         * ResourceTierOption
-         * @description A resource tier option for a specific spawn role.
+         * ResourceOption
+         * @description An option of a resource category, e.g. a resource tier or a GPU model.
          */
-        ResourceTierOption: {
+        ResourceOption: {
             /** Display Name */
             display_name: string;
             /** Description */
@@ -774,26 +792,6 @@ export interface components {
             metadata?: {
                 [key: string]: string;
             } | null;
-        };
-        /**
-         * ResourceTierOptions
-         * @description A collection of resource tier options for a specific spawn role.
-         */
-        ResourceTierOptions: {
-            /** Default Tier */
-            default_tier: string;
-            /** Tiers */
-            tiers: {
-                [key: string]: components["schemas"]["ResourceTierOption"];
-            };
-        };
-        /** ResourceTiersResponse */
-        ResourceTiersResponse: {
-            actions: components["schemas"]["CatalogActions"];
-            /** Catalog */
-            catalog: {
-                [key: string]: components["schemas"]["ResourceTierOptions"];
-            };
         };
         /**
          * RoleActionsResponse
@@ -824,10 +822,13 @@ export interface components {
          * @description A selection of spawn options for a specific spawn role
          */
         SpawnRoleSelection: {
-            /** Resource Tier Name */
-            resource_tier_name: string;
-            /** Profile Name */
-            profile_name: string;
+            /**
+             * Resource Selections
+             * @description Category name -> option name. A category without a value uses its default.
+             */
+            resource_selections?: {
+                [key: string]: string;
+            };
         };
         /**
          * StudentAccessPeriod
@@ -935,6 +936,8 @@ export interface components {
              * @description Until when students may spawn the term. Empty means indefinitely.
              */
             student_access_end?: string | null;
+            /** @description Image configuration. */
+            image: components["schemas"]["ImageSelection"];
             /**
              * Spawn Role Selections
              * @description Per-spawn role selection configuration.
@@ -942,8 +945,13 @@ export interface components {
             spawn_role_selections: {
                 [key: string]: components["schemas"]["SpawnRoleSelection"];
             };
-            /** @description Image configuration. */
-            image: components["schemas"]["ImageSelection"];
+            /**
+             * Preset Name
+             * @description Name of the workspace preset the setup is based on. A label only: spawning uses the values above. Empty for a custom setup.
+             */
+            preset_name?: string | null;
+            /** @description The preset as it was when it was picked, to compare the setup with. */
+            preset_snapshot?: components["schemas"]["WorkspacePreset"] | null;
         };
         /** TermDetailResponse */
         TermDetailResponse: {
@@ -997,21 +1005,27 @@ export interface components {
              * @default []
              */
             unavailable: components["schemas"]["UnavailableSelection"][];
+            workspace_status: components["schemas"]["WorkspaceSetupStatus"];
         };
         /**
          * UnavailableSelection
-         * @description A selected image family, image tag, resource tier or profile that is not in the catalog.
+         * @description A selected image family, image tag or resource option that is not in the catalog.
          */
         UnavailableSelection: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "image_family" | "image_tag" | "resource_tier" | "profile";
+            kind: "image_family" | "image_tag" | "resource_option";
             /** Name */
             name: string;
-            /** @description Set for resource tiers and profiles. */
+            /** @description Set for resource options. */
             spawn_role?: components["schemas"]["SpawnRole"] | null;
+            /**
+             * Category
+             * @description Set for resource options.
+             */
+            category?: string | null;
         };
         /** UserResponse */
         UserResponse: {
@@ -1031,6 +1045,46 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * WorkspacePreset
+         * @description A named workspace setup a term can start from: an image and resource options.
+         *
+         *     In a catalog, a preset selects an option for every category of every spawn role
+         *     (checked by InfrastructureCatalogOptions). A snapshot stored with a term may predate
+         *     a category; there, as in a term, a category without a value uses its default.
+         */
+        WorkspacePreset: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Description
+             * @description What the preset is for.
+             */
+            description: string;
+            /** @description The image family and the tag the preset pins; a new tag is a new version of the preset. */
+            image: components["schemas"]["ImageSelection"];
+            /** Spawn Role Selections */
+            spawn_role_selections?: {
+                [key: string]: components["schemas"]["SpawnRoleSelection"];
+            };
+        };
+        /**
+         * WorkspacePresetsResponse
+         * @description The workspace presets, in display order; empty if the provider defines none.
+         */
+        WorkspacePresetsResponse: {
+            actions: components["schemas"]["CatalogActions"];
+            /** Catalog */
+            catalog: {
+                [key: string]: components["schemas"]["WorkspacePreset"];
+            };
+        };
+        /**
+         * WorkspaceSetupStatus
+         * @description How a term's setup relates to its preset, in order of precedence (last first).
+         * @enum {string}
+         */
+        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "no_longer_offered" | "needs_attention";
     };
     responses: never;
     parameters: never;
@@ -1206,72 +1260,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseMetadataResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_course_environment_v1_courses__course_id__environment_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Environment"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_course_environment_v1_courses__course_id__environment_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnvironmentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Environment"];
                 };
             };
             /** @description Validation Error */
@@ -1668,7 +1656,7 @@ export interface operations {
             };
         };
     };
-    list_resources_v1_catalogs_resource_tiers_get: {
+    list_resources_v1_catalogs_resource_categories_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1683,12 +1671,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResourceTiersResponse"];
+                    "application/json": components["schemas"]["ResourceCategoriesResponse"];
                 };
             };
         };
     };
-    list_profiles_v1_catalogs_profile_catalog_get: {
+    list_workspace_presets_v1_catalogs_workspace_presets_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1703,7 +1691,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileCatalogResponse"];
+                    "application/json": components["schemas"]["WorkspacePresetsResponse"];
                 };
             };
         };

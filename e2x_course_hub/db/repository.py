@@ -15,12 +15,7 @@ from ..schema.course import CourseConfig, CourseMetadata, StudentJoinLink, TermC
 from ..schema.selection import ImageSelection, SpawnRoleSelection
 from ..schema.types import SpawnRole
 from .database import init_db
-from .models import (
-    CourseRow,
-    CourseSpawnConfigRow,
-    TermRow,
-    TermSpawnConfigRow,
-)
+from .models import CourseRow, TermResourceSelectionRow, TermRow
 
 
 class CourseRepository:
@@ -60,35 +55,35 @@ class CourseRepository:
             tag=row.image_tag,
         )
 
-        spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = {
-            spawn_role_row.spawn_role: SpawnRoleSelection(
-                resource_tier_name=spawn_role_row.resource,
-                profile_name=spawn_role_row.profile,
-            )
-            for spawn_role_row in row.spawn_configs
-        }
+        resource_selections: dict[SpawnRole, dict[str, str]] = {}
+        for selection_row in row.resource_selections:
+            role_selections = resource_selections.setdefault(selection_row.spawn_role, {})
+            role_selections[selection_row.category] = selection_row.option
 
         return TermConfig(
             image=image,
-            spawn_role_selections=spawn_role_selections,
+            spawn_role_selections={
+                role: SpawnRoleSelection(resource_selections=selections)
+                for role, selections in resource_selections.items()
+            },
             student_access_start=row.student_access_start,
             student_access_end=row.student_access_end,
             created_at=row.created_at,
+            preset_name=row.preset_name,
+            preset_snapshot=row.preset_snapshot,
         )
+
+    @staticmethod
+    def _snapshot_to_json(config: TermConfig) -> Optional[dict]:
+        if config.preset_snapshot is None:
+            return None
+        return config.preset_snapshot.model_dump(mode="json")
 
     @staticmethod
     def _course_row_to_config(row: CourseRow) -> CourseConfig:
         terms: Dict[str, TermConfig] = {
             term_row.term_id: CourseRepository._term_row_to_config(term_row)
             for term_row in row.terms
-        }
-
-        spawn_role_selections: dict[SpawnRole, SpawnRoleSelection] = {
-            spawn_role_row.spawn_role: SpawnRoleSelection(
-                resource_tier_name=spawn_role_row.resource,
-                profile_name=spawn_role_row.profile,
-            )
-            for spawn_role_row in row.spawn_configs
         }
 
         return CourseConfig(
@@ -98,40 +93,18 @@ class CourseRepository:
                 description=row.description,
                 created_at=row.created_at,
             ),
-            image_family=row.image_family,
-            spawn_role_selections=spawn_role_selections,
             terms=terms,
         )
 
     @staticmethod
-    def _build_course_spawn_configs(
-        config: CourseConfig,
-    ) -> List[CourseSpawnConfigRow]:
-        """Build DB spawn-config rows from course configuration."""
-        roles = set(config.spawn_role_selections)
-
-        return [
-            CourseSpawnConfigRow(
-                spawn_role=spawn_role,
-                resource=config.spawn_role_selections[spawn_role].resource_tier_name,
-                profile=config.spawn_role_selections[spawn_role].profile_name,
-            )
-            for spawn_role in roles
-        ]
-
-    @staticmethod
-    def _build_term_spawn_configs(
+    def _build_term_resource_selections(
         config: TermConfig,
-    ) -> List[TermSpawnConfigRow]:
-        """Build DB spawn-config rows from term configuration."""
-        roles = set(config.spawn_role_selections)
+    ) -> List[TermResourceSelectionRow]:
+        """Build one DB row per spawn role and resource category from term configuration."""
         return [
-            TermSpawnConfigRow(
-                spawn_role=spawn_role,
-                resource=config.spawn_role_selections[spawn_role].resource_tier_name,
-                profile=config.spawn_role_selections[spawn_role].profile_name,
-            )
-            for spawn_role in roles
+            TermResourceSelectionRow(spawn_role=spawn_role, category=category, option=option)
+            for spawn_role, selection in config.spawn_role_selections.items()
+            for category, option in selection.resource_selections.items()
         ]
 
     @staticmethod
@@ -140,9 +113,7 @@ class CourseRepository:
             course_id=config.metadata.course_id,
             course_name=config.metadata.course_name,
             description=config.metadata.description,
-            image_family=config.image_family,
             created_at=datetime.now(timezone.utc),
-            spawn_configs=CourseRepository._build_course_spawn_configs(config),
         )
 
         for term_id, term_config in config.terms.items():
@@ -171,7 +142,9 @@ class CourseRepository:
             student_access_start=config.student_access_start,
             student_access_end=config.student_access_end,
             created_at=datetime.now(timezone.utc),
-            spawn_configs=CourseRepository._build_term_spawn_configs(config),
+            preset_name=config.preset_name,
+            preset_snapshot=CourseRepository._snapshot_to_json(config),
+            resource_selections=CourseRepository._build_term_resource_selections(config),
         )
 
     # ── CRUD ────────────────────────────────────────────────────────
@@ -215,46 +188,6 @@ class CourseRepository:
 
             return self._course_row_to_config(row)
 
-    def _build_single_spawn_config(
-        self,
-        course_id: str,
-        spawn_role: SpawnRole,
-        sel: SpawnRoleSelection,
-    ) -> "CourseSpawnConfigRow":
-        return CourseSpawnConfigRow(
-            course_id=course_id,
-            spawn_role=spawn_role,
-            resource=sel.resource_tier_name,
-            profile=sel.profile_name,
-        )
-
-    def _sync_spawn_configs(
-        self,
-        row: CourseRow,
-        course_id: str,
-        config: CourseConfig,
-    ) -> None:
-        """Update spawn-config rows in place; add new roles, remove stale ones."""
-        existing: dict[SpawnRole, "CourseSpawnConfigRow"] = {
-            sc.spawn_role: sc for sc in row.spawn_configs
-        }
-        desired = set(config.spawn_role_selections)
-
-        # Remove roles that are no longer in the config.
-        for spawn_role in set(existing) - desired:
-            row.spawn_configs.remove(existing[spawn_role])
-            del existing[spawn_role]
-
-        # Update existing rows or insert new ones.
-        for spawn_role, sel in config.spawn_role_selections.items():
-            if spawn_role in existing:
-                existing[spawn_role].resource = sel.resource_tier_name
-                existing[spawn_role].profile = sel.profile_name
-            else:
-                row.spawn_configs.append(
-                    self._build_single_spawn_config(course_id, spawn_role, sel)
-                )
-
     def update_course(
         self,
         course_id: str,
@@ -269,10 +202,6 @@ class CourseRepository:
             # Update scalar fields.
             row.course_name = config.metadata.course_name
             row.description = config.metadata.description
-            row.image_family = config.image_family
-
-            # Sync course-level spawn-role configuration in place.
-            self._sync_spawn_configs(row, course_id, config)
 
             # Rebuild terms (flush deletes before inserts to avoid
             # UNIQUE constraint violations from INSERT-before-DELETE ordering).
@@ -387,10 +316,12 @@ class CourseRepository:
 
                 term.student_access_start = config.student_access_start
                 term.student_access_end = config.student_access_end
+                term.preset_name = config.preset_name
+                term.preset_snapshot = self._snapshot_to_json(config)
 
-                # Replace spawn-role overrides.
-                term.spawn_configs.clear()
-                term.spawn_configs.extend(self._build_term_spawn_configs(config))
+                # Replace resource selections.
+                term.resource_selections.clear()
+                term.resource_selections.extend(self._build_term_resource_selections(config))
 
                 s.flush()
                 s.refresh(course)

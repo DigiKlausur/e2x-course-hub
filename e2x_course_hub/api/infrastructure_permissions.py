@@ -8,8 +8,6 @@ class InfrastructurePermission(PermissionEnum):
     LMS_MANAGE_IMAGE_CATALOG = ("lms.manage_image_catalog", Scope.LMS)
     LMS_VIEW_RESOURCE_CATALOG = ("lms.view_resource_catalog", Scope.LMS)
     LMS_MANAGE_RESOURCE_CATALOG = ("lms.manage_resource_catalog", Scope.LMS)
-    LMS_VIEW_PROFILE_CATALOG = ("lms.view_profile_catalog", Scope.LMS)
-    LMS_MANAGE_PROFILE_CATALOG = ("lms.manage_profile_catalog", Scope.LMS)
 
 
 class InfrastructurePermissionSets:
@@ -19,7 +17,6 @@ class InfrastructurePermissionSets:
         [
             InfrastructurePermission.LMS_VIEW_IMAGE_CATALOG,
             InfrastructurePermission.LMS_VIEW_RESOURCE_CATALOG,
-            InfrastructurePermission.LMS_VIEW_PROFILE_CATALOG,
         ]
     )
 
@@ -27,7 +24,6 @@ class InfrastructurePermissionSets:
         [
             InfrastructurePermission.LMS_MANAGE_IMAGE_CATALOG,
             InfrastructurePermission.LMS_MANAGE_RESOURCE_CATALOG,
-            InfrastructurePermission.LMS_MANAGE_PROFILE_CATALOG,
         ]
     )
 

@@ -47,20 +47,6 @@ export const courseAPI = {
       updateData,
     );
   },
-  fetchCourseEnvironment: async (courseId: string): Promise<Environment> => {
-    return requests.get<Environment>(
-      urlJoin(courses_url, courseId, "environment"),
-    );
-  },
-  updateCourseEnvironment: async (
-    courseId: string,
-    updateData: EnvironmentUpdate,
-  ): Promise<Environment> => {
-    return requests.patch<Environment>(
-      urlJoin(courses_url, courseId, "environment"),
-      updateData,
-    );
-  },
   fetchTerms: async (courseId: string): Promise<TermSummaryResponse[]> => {
     return requests.get<TermSummaryResponse[]>(
       urlJoin(courses_url, courseId, "terms"),

@@ -33,22 +33,12 @@ export const lmsActionText = {
       title: "Resources",
       view: {
         label: "View resource catalog",
-        description: "See the resource tiers that courses can choose from.",
+        description: "See the resource options that courses can choose from.",
       },
       manage: {
         label: "Manage resource catalog",
-        description: "Change the resource tiers that courses can choose from.",
-      },
-    },
-    profiles: {
-      title: "Profiles",
-      view: {
-        label: "View profile catalog",
-        description: "See the profiles that courses can choose from.",
-      },
-      manage: {
-        label: "Manage profile catalog",
-        description: "Change the profiles that courses can choose from.",
+        description:
+          "Change the resource options that courses can choose from.",
       },
     },
   },
@@ -74,20 +64,12 @@ export const courseActionText = {
       description: "Change the course name and description.",
     },
   },
-  environment: {
-    title: "Environment",
-    select: {
-      label: "Change runtime template",
-      description:
-        "These are the defaults applied when a new semester is created for this course. Changing them here does not affect existing semesters.",
-    },
-  },
   terms: {
     title: "Semesters",
     add: {
       label: "Create Semester",
       description:
-        "Add a new semester to this course. It starts with the course's runtime template.",
+        "Add a new semester to this course. It starts with a copy of the most recent semester's workspace.",
     },
   },
   members: {
@@ -95,6 +77,3 @@ export const courseActionText = {
     courseOwners: memberListText(MembershipRole.CourseOwner),
   },
 } satisfies ActionTextMap<CourseActions>;
-
-/** Title of the card where course owners set the semester template; messages refer to it. */
-export const semesterTemplateTitle = "Current Semester Template";

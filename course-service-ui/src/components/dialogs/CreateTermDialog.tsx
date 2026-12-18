@@ -2,92 +2,73 @@ import { useMemo, useState } from "react";
 import { Modal } from "@components/ui/Modal";
 import { Button } from "@components/ui/Button";
 import { Alert } from "@components/ui/Alert";
+import { FooterLink } from "@components/ui/FooterLink";
 import { StudentAccessPeriodFields } from "@components/term/StudentAccessPeriodFields";
+import { PresetCards } from "@components/workspace/PresetCards";
+import { PresetDetails } from "@components/workspace/PresetDetails";
+import { useWorkspacePresets } from "@hooks/catalog";
 import { getErrorMessage } from "@/lib/errorMessage";
-import { semesterTemplateTitle } from "@domain/actions";
-import { describeUnavailable, isChangeableInUi } from "@domain/unavailable";
-import type { ApiError } from "@api/client";
-import type { SpawnRole, UnavailableSelection } from "@api/types";
 import {
   accessPeriodDraftError,
   fromAccessPeriodDraft,
   undecidedAccessPeriodDraft,
 } from "@domain/accessPeriod";
-import type { StudentAccessPeriod } from "@api/types";
+import { describeUnavailable } from "@domain/unavailable";
+import {
+  createSemesterText,
+  presetRequirement,
+  workspaceSetupText,
+} from "@domain/workspaceSetup";
+import type {
+  StudentAccessPeriod,
+  TermSummaryResponse,
+  WorkspaceChoice,
+} from "@api/types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  existingTermIds: string[];
-  /** `accessPeriod` is `null` when student access is not restricted. */
+  /** The course's semesters: their IDs must not repeat, and the latest is copied. */
+  terms: TermSummaryResponse[];
+  /**
+   * `accessPeriod` is `null` when student access is not restricted; `workspace` is
+   * `null` to copy the latest semester's workspace.
+   */
   onCreate: (
     termId: string,
     accessPeriod: StudentAccessPeriod | null,
+    workspace: WorkspaceChoice | null,
   ) => Promise<void>;
   isSubmitting: boolean;
   /** The error of the last failed create, shown at the top of the dialog. */
   error?: unknown;
 }
 
-/** The kind of selection and the `extra` key of its name, per not-found error type. */
-const UNAVAILABLE_ERRORS = {
-  "urn:e2x-course-hub:image-family-not-found": ["image_family", "family_name"],
-  "urn:e2x-course-hub:resource-tier-not-found": ["resource_tier", "tier_name"],
-  "urn:e2x-course-hub:profile-not-found": ["profile", "profile_name"],
-} as const;
-
-/** The template selection a failed create names as missing from the catalog, if any. */
-function unavailableFromError(error: unknown): UnavailableSelection | null {
-  const response = (error as ApiError).response;
-  const entry =
-    UNAVAILABLE_ERRORS[response?.type as keyof typeof UNAVAILABLE_ERRORS];
-  if (!entry) return null;
-  const [kind, nameKey] = entry;
-  const extra = response?.extra ?? {};
-  return {
-    kind,
-    name: String(extra[nameKey]),
-    spawn_role: extra.spawn_role as SpawnRole | undefined,
-  };
-}
-
-/** The error of a failed create; a selection the catalog no longer has gets a message saying what to do. */
-function CreateTermErrorAlert({ error }: { error: unknown }) {
-  const item = unavailableFromError(error);
-  return (
-    <Alert className="mb-4" title="Could not create the semester">
-      {item ? (
-        <>
-          {describeUnavailable(item)}
-          {isChangeableInUi(item) && (
-            <>
-              {" "}
-              Select a new one under <strong>{semesterTemplateTitle}</strong>,
-              then try again.
-            </>
-          )}
-        </>
-      ) : (
-        getErrorMessage(error)
-      )}
-    </Alert>
-  );
-}
-
 export function CreateTermDialog({
   open,
   onClose,
-  existingTermIds,
+  terms,
   onCreate,
   isSubmitting,
   error,
 }: Props) {
   const [termId, setTermId] = useState("");
   const [accessPeriod, setAccessPeriod] = useState(undecidedAccessPeriodDraft);
+  const [workspace, setWorkspace] = useState<WorkspaceChoice | null>(null);
+  /** The standard workspace whose details are shown instead of the form. */
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
+
+  const { data: presets } = useWorkspacePresets();
+  const presetCatalog = presets?.catalog ?? {};
+  const { required: presetRequired, latest } = presetRequirement(
+    terms,
+    Object.keys(presetCatalog).length > 0,
+  );
+  const detailsPreset = detailsOf ? presetCatalog[detailsOf] : undefined;
 
   const normalizedExisting = useMemo(
-    () => new Set(existingTermIds.map((id) => id.trim().toLowerCase())),
-    [existingTermIds],
+    () => new Set(terms.map((term) => term.term_id.trim().toLowerCase())),
+    [terms],
   );
 
   const isDuplicate =
@@ -95,12 +76,20 @@ export function CreateTermDialog({
     normalizedExisting.has(termId.trim().toLowerCase());
   const isValidId = /^[A-Za-z0-9][A-Za-z0-9-_]+$/.test(termId.trim());
   const isValid =
-    isValidId && !isDuplicate && accessPeriodDraftError(accessPeriod) === null;
+    isValidId &&
+    !isDuplicate &&
+    accessPeriodDraftError(accessPeriod) === null &&
+    (!presetRequired || workspace !== null);
+
+  const selectPreset = (name: string) =>
+    setWorkspace({ kind: "preset", preset_name: name });
 
   const handleClose = () => {
     if (isSubmitting) return;
     setTermId("");
     setAccessPeriod(undecidedAccessPeriodDraft);
+    setWorkspace(null);
+    setDetailsOf(null);
     onClose();
   };
 
@@ -110,6 +99,7 @@ export function CreateTermDialog({
       await onCreate(
         termId.trim(),
         accessPeriod.restricted ? fromAccessPeriodDraft(accessPeriod) : null,
+        presetRequired ? workspace : null,
       );
     } catch {
       return; // Stay open; the error is shown through the `error` prop.
@@ -117,64 +107,137 @@ export function CreateTermDialog({
     handleClose();
   };
 
+  const footer = detailsOf ? (
+    <>
+      <div className="mr-auto">
+        <FooterLink onClick={() => setDetailsOf(null)}>
+          {workspaceSetupText.back}
+        </FooterLink>
+      </div>
+      <Button variant="secondary" onClick={handleClose}>
+        Cancel
+      </Button>
+      <Button
+        variant="primary"
+        onClick={() => {
+          selectPreset(detailsOf);
+          setDetailsOf(null);
+        }}
+      >
+        {workspaceSetupText.useThis}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button variant="secondary" onClick={handleClose} disabled={isSubmitting}>
+        Cancel
+      </Button>
+      <Button
+        variant="primary"
+        onClick={handleSubmit}
+        disabled={!isValid || isSubmitting}
+      >
+        {isSubmitting ? "Creating…" : "Create Semester"}
+      </Button>
+    </>
+  );
+
   return (
     <Modal
       open={open}
       onClose={handleClose}
+      wide={presetRequired}
       title="Create Semester"
-      description="The new semester will inherit the course's current runtime template settings."
-      footer={
-        <>
-          <Button
-            variant="secondary"
-            onClick={handleClose}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleSubmit}
-            disabled={!isValid || isSubmitting}
-          >
-            {isSubmitting ? "Creating…" : "Create Semester"}
-          </Button>
-        </>
-      }
+      footer={footer}
     >
-      {error ? <CreateTermErrorAlert error={error} /> : null}
+      {detailsPreset ? (
+        <PresetDetails preset={detailsPreset} />
+      ) : (
+        <>
+          {error ? (
+            <Alert className="mb-4" title="Could not create the semester">
+              {getErrorMessage(error)}
+            </Alert>
+          ) : null}
 
-      <div>
-        <label className="block text-sm font-semibold mb-1.5">
-          Semester ID
-        </label>
-        <input
-          value={termId}
-          onChange={(e) => setTermId(e.target.value)}
-          placeholder="e.g. fall-2026"
-          autoFocus
-          className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-hbrs-dark-blue"
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-        />
-        {termId.trim().length > 0 && !isValidId && (
-          <p className="text-xs text-red-600 mt-1">
-            Use at least 2 characters: letters, numbers, dashes, or underscores.
-          </p>
-        )}
-        {isDuplicate && (
-          <p className="text-xs text-red-600 mt-1">
-            A semester with this ID already exists.
-          </p>
-        )}
-      </div>
+          <div>
+            <label className="block text-sm font-semibold mb-1.5">
+              Semester ID
+            </label>
+            <input
+              value={termId}
+              onChange={(e) => setTermId(e.target.value)}
+              placeholder="e.g. fall-2026"
+              autoFocus
+              className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-hbrs-dark-blue"
+              onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            />
+            {termId.trim().length > 0 && !isValidId && (
+              <p className="text-xs text-red-600 mt-1">
+                Use at least 2 characters: letters, numbers, dashes, or
+                underscores.
+              </p>
+            )}
+            {isDuplicate && (
+              <p className="text-xs text-red-600 mt-1">
+                A semester with this ID already exists.
+              </p>
+            )}
+          </div>
 
-      <div className="mt-5">
-        <StudentAccessPeriodFields
-          value={accessPeriod}
-          onChange={setAccessPeriod}
-          disabled={isSubmitting}
-        />
-      </div>
+          <div className="mt-5">
+            <StudentAccessPeriodFields
+              value={accessPeriod}
+              onChange={setAccessPeriod}
+              disabled={isSubmitting}
+            />
+          </div>
+
+          <div className="mt-5">
+            <p className="block text-sm font-semibold mb-1.5">
+              {workspaceSetupText.title}
+            </p>
+            {presetRequired ? (
+              <>
+                {latest === null ? (
+                  <p className="text-sm text-gray-600 mb-3">
+                    {createSemesterText.firstSemester}
+                  </p>
+                ) : (
+                  <Alert variant="warning" className="mb-3">
+                    {latest.unavailable.length > 0 ? (
+                      <>
+                        {createSemesterText.latestUnavailable(latest.term_id)}{" "}
+                        {latest.unavailable.map(describeUnavailable).join(" ")}
+                      </>
+                    ) : (
+                      createSemesterText.latestNoLongerOffered(latest.term_id)
+                    )}{" "}
+                    {createSemesterText.pickPreset}
+                  </Alert>
+                )}
+                <PresetCards
+                  presets={presetCatalog}
+                  selected={
+                    workspace?.kind === "preset" ? workspace.preset_name : null
+                  }
+                  onSelect={selectPreset}
+                  onShowDetails={setDetailsOf}
+                  onSelectCustom={() => setWorkspace({ kind: "custom" })}
+                  customSelected={workspace?.kind === "custom"}
+                  customDescription={createSemesterText.customCard}
+                />
+              </>
+            ) : (
+              latest && (
+                <p className="text-sm text-gray-600">
+                  {createSemesterText.copiesLatest(latest.term_id)}
+                </p>
+              )
+            )}
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

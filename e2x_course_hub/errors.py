@@ -163,21 +163,56 @@ class InvalidUsernamesError(APIError):
         super().__init__(detail=detail, usernames=usernames, hints=hints)
 
 
-class ImageFamilyNotFoundError(APIError):
+class WorkspacePresetNotFoundError(APIError):
     """
-    Error raised when a specified image family is not found in the infrastructure catalog.
+    Error raised when a workspace preset is not in the infrastructure catalog.
     """
 
     status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:image-family-not-found"
-    title: str = "Image Family Not Found"
+    type_uri: str = "urn:e2x-course-hub:workspace-preset-not-found"
+    title: str = "Workspace Preset Not Found"
 
-    def __init__(self, family_name: str):
+    def __init__(self, preset_name: str):
         """
-        :param family_name: The name of the image family that was not found.
+        :param preset_name: The name of the preset that was not found.
         """
-        detail = f"Image family '{family_name}' was not found in the infrastructure catalog."
-        super().__init__(detail=detail, family_name=family_name)
+        detail = f"Workspace preset '{preset_name}' was not found in the infrastructure catalog."
+        super().__init__(detail=detail, preset_name=preset_name)
+
+
+class WorkspacePresetRequiredError(APIError):
+    """
+    Error raised when a new term cannot copy the latest term, so a standard (preset) or
+    custom workspace must be chosen.
+
+    That is the case for the first term of a course, and when the latest term uses values
+    the catalog no longer offers.
+    """
+
+    status_code: int = 422
+    type_uri: str = "urn:e2x-course-hub:workspace-preset-required"
+    title: str = "Workspace Preset Required"
+
+    def __init__(
+        self,
+        latest_term_id: Optional[str] = None,
+        unavailable: Optional[list[dict]] = None,
+    ):
+        """
+        :param latest_term_id: The latest term, if it could not be copied; empty for a
+            course without terms.
+        :param unavailable: What the latest term uses that the catalog no longer offers.
+        """
+        if latest_term_id is None:
+            detail = "Choose a standard or custom workspace for the first semester of the course."
+        else:
+            detail = (
+                f"The workspace of '{latest_term_id}' is no longer fully available, "
+                "so choose a standard or custom workspace."
+            )
+        super().__init__(
+            detail=detail, latest_term_id=latest_term_id, unavailable=unavailable or []
+        )
 
 
 class ImageTagNotFoundError(APIError):
@@ -199,45 +234,3 @@ class ImageTagNotFoundError(APIError):
             "in the infrastructure catalog."
         )
         super().__init__(detail=detail, family_name=family_name, tag_name=tag_name)
-
-
-class ResourceTierNotFoundError(APIError):
-    """
-    Error raised when a specified resource tier is not found in the infrastructure catalog.
-    """
-
-    status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:resource-tier-not-found"
-    title: str = "Resource Tier Not Found"
-
-    def __init__(self, tier_name: str, spawn_role: str):
-        """
-        :param tier_name: The name of the resource tier that was not found.
-        :param spawn_role: The role for which the resource tier was not found.
-        """
-        detail = (
-            f"Resource tier '{tier_name}' for role '{spawn_role}' was not found "
-            "in the infrastructure catalog."
-        )
-        super().__init__(detail=detail, tier_name=tier_name, spawn_role=spawn_role)
-
-
-class ProfileNotFoundError(APIError):
-    """
-    Error raised when a specified profile is not found in the profile catalog.
-    """
-
-    status_code: int = 404
-    type_uri: str = "urn:e2x-course-hub:profile-not-found"
-    title: str = "Profile Not Found"
-
-    def __init__(self, profile_name: str, spawn_role: str):
-        """
-        :param profile_name: The name of the profile that was not found.
-        :param spawn_role: The role for which the profile was not found.
-        """
-        detail = (
-            f"Profile '{profile_name}' for role '{spawn_role}' was not found "
-            "in the profile catalog."
-        )
-        super().__init__(detail=detail, profile_name=profile_name, spawn_role=spawn_role)

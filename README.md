@@ -24,8 +24,8 @@ process.
 
 - **Course & term management** — courses and their terms are stored in a database
   (SQLAlchemy) and managed through a REST API: create/remove courses and terms, edit
-  metadata, and configure the environment (image, resource tier, profile) per course,
-  overridable per term.
+  metadata, and configure the environment (image, resource options) per term. A new term
+  starts with the environment of the latest one.
 - **Role-based access control** — powered by [`e2x-hub-rbac`](https://github.com/Digiklausur/e2x-hub-rbac).
   Roles (LMS admin, course creator, course owner, instructor, teaching assistant,
   student, observer) are scoped to the LMS, a course, or a term, and membership is
@@ -37,18 +37,18 @@ process.
   - `SpawnOfferingProvider` (implemented here): tells the spawner, for a given user,
     which course/terms they may launch, in which role, with which selection.
   - `InfrastructureCatalogProvider` (implemented by the spawner): tells the course hub
-    what images, resource tiers, and profiles actually exist, so course configuration
+    what images and resource options actually exist, so course configuration
     can only ever offer valid choices.
 - **A management UI** — `course-service-ui`, a React SPA served by the same FastAPI app,
   for browsing courses and managing membership in the browser.
 
-| Semesters and their environment template | What a role may do, right next to its members |
+| A course and its semesters | What a role may do, right next to its members |
 |---|---|
-| ![A course with its semesters and environment template](https://raw.githubusercontent.com/Digiklausur/e2x-course-hub/main/docs/source/images/course_overview.png) | ![What a student can do in a semester](https://raw.githubusercontent.com/Digiklausur/e2x-course-hub/main/docs/source/images/term_what_can_a_student_do.png) |
+| ![A course with its semesters](https://raw.githubusercontent.com/Digiklausur/e2x-course-hub/main/docs/source/images/course_overview.png) | ![What a student can do in a semester](https://raw.githubusercontent.com/Digiklausur/e2x-course-hub/main/docs/source/images/term_what_can_a_student_do.png) |
 
 |            | Course hub (this repo)                                              | Infrastructure spawner                            |
 |------------|-----------------------------------------------------------------------|----------------------------------------------------|
-| Knows      | courses, terms, users, roles (via `e2x-hub-rbac`), permissions        | what can actually be run: image families/tags, resource tiers, profiles |
+| Knows      | courses, terms, users, roles (via `e2x-hub-rbac`), permissions        | what can actually be run: image families/tags, resource categories and their options |
 | Implements | `SpawnOfferingProvider`                                                | `InfrastructureCatalogProvider`                     |
 | Consumes   | `InfrastructureCatalogProvider`                                        | `SpawnOfferingProvider`                             |
 | Never does | translates a selection to hardware                                    | decides who is allowed to do what                   |

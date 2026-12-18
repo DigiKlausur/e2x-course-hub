@@ -1,0 +1,35 @@
+# Pre-commit runs the same checks as CI (.github/workflows/ci.yml), using the
+# tools and configs the project already has, so there is one set of rules.
+# Requires the dev environment: `pip install -e ".[dev]"` (which also needs
+# Node) and `npm ci` in course-service-ui.
+repos:
+  - repo: local
+    hooks:
+      # Ruff comes from the dev environment, so the version pinned in
+      # pyproject.toml stays the single source of truth.
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      # UI checks run the exact commands from CI's frontend job.
+      - id: ui-eslint
+        name: eslint (course-service-ui)
+        entry: bash -c 'cd course-service-ui && npm run lint'
+        language: system
+        files: ^course-service-ui/
+        pass_filenames: false
+      - id: ui-prettier
+        name: prettier (course-service-ui)
+        entry: bash -c 'cd course-service-ui && npm run format'
+        language: system
+        files: ^course-service-ui/src/
+        pass_filenames: false

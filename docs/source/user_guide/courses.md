@@ -38,47 +38,9 @@ The **Overview** tab shows:
 - **Semesters**: all semesters of the course. Course owners create new semesters
   here (see {doc}`semesters`).
 - **Course Information**: the course ID, name and description.
-- **Current Semester Template**: the notebook image and resources a new semester
-  starts with.
 
 The **Course Owners** tab lists the owners of the course. The **Settings** tab is where
 course owners change the course name and description, or delete the course.
-
-## The semester template
-
-The semester template has three parts:
-
-| Setting               | Meaning                                                           |
-| --------------------- | ----------------------------------------------------------------- |
-| **Notebook Image**    | The image family notebook servers start from, such as a data science image. |
-| **Student Resources** | The resource tier (CPU, memory, …) of the student environment.    |
-| **Grader Resources**  | The resource tier of the grader environment.                      |
-
-Click **Change** next to a setting to pick another value.
-
-```{image} ../images/course_select_notebook_image.png
-:align: center
-:alt: Choosing the notebook image of a course
-:class: screenshot shadow
-```
-
-```{image} ../images/course_select_student_resources.png
-:align: center
-:alt: Choosing the student resources of a course
-:class: screenshot shadow
-```
-
-The images and resource tiers you can choose from come from the infrastructure
-catalog. They are defined by the administrators of the deployment, not in the course
-service.
-
-```{note}
-The semester template is only copied into a semester when the semester is created.
-The template has no image version: a new semester gets the current default version of
-the template's image family, so it never starts with an outdated version.
-Changing the template does not change existing semesters. To change a running
-semester, change its own runtime (see {doc}`semesters`).
-```
 
 ## Delete a course
 

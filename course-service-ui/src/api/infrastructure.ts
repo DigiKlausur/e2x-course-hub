@@ -4,7 +4,7 @@ import { config } from "@config";
 import type {
   ImageCatalogResponse,
   ResourceCatalogResponse,
-  ProfileCatalogResponse,
+  WorkspacePresetsResponse,
 } from "./types";
 
 const base_url = config.apiUrl;
@@ -18,12 +18,12 @@ export const infrastructureAPI = {
   },
   fetchResourceCatalog: async (): Promise<ResourceCatalogResponse> => {
     return requests.get<ResourceCatalogResponse>(
-      urlJoin(infrastructure_url, "resource-tiers"),
+      urlJoin(infrastructure_url, "resource-categories"),
     );
   },
-  fetchProfileCatalog: async (): Promise<ProfileCatalogResponse> => {
-    return requests.get<ProfileCatalogResponse>(
-      urlJoin(infrastructure_url, "profile-catalog"),
+  fetchWorkspacePresets: async (): Promise<WorkspacePresetsResponse> => {
+    return requests.get<WorkspacePresetsResponse>(
+      urlJoin(infrastructure_url, "workspace-presets"),
     );
   },
 };

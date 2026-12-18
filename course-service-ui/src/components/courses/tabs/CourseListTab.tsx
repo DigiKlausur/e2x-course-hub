@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCourses, useCreateCourse } from "@hooks/course";
-import {
-  useImageCatalog,
-  useProfileCatalog,
-  useResourceCatalog,
-} from "@hooks/catalog";
-import { buildDefaultCourseConfig } from "@/lib/buildDefaultCourseConfig";
 import { Button } from "@components/ui/Button";
 import { Alert } from "@components/ui/Alert";
 import { DataTable } from "@components/ui/DataTable";
@@ -64,9 +58,6 @@ export function CourseListTab() {
   const navigate = useNavigate();
   const { data: { courses, actions } = {}, isLoading, error } = useCourses();
   const createCourse = useCreateCourse();
-  const imageCatalog = useImageCatalog();
-  const resourceCatalog = useResourceCatalog();
-  const profileCatalog = useProfileCatalog();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const canCreateCourse = actions?.courses.create ?? false;
@@ -76,14 +67,13 @@ export function CourseListTab() {
     courseName: string;
     description: string;
   }) => {
-    const config = buildDefaultCourseConfig({
-      ...data,
-      imageCatalog: imageCatalog.data?.catalog,
-      resourceCatalog: resourceCatalog.data?.catalog,
-      profileCatalog: profileCatalog.data?.catalog,
+    await createCourse.mutateAsync({
+      metadata: {
+        course_id: data.courseId,
+        course_name: data.courseName,
+        description: data.description || undefined,
+      },
     });
-    if (!config) return;
-    await createCourse.mutateAsync(config);
     navigate(`/course/${data.courseId}`);
   };
 

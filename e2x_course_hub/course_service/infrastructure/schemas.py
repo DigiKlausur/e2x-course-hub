@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from ...schema.catalog import ImageFamilyOptions, ProfileOptions, ResourceTierOptions
+from ...schema.catalog import ImageFamilyOptions, ResourceCategory, WorkspacePreset
 from ...schema.types import SpawnRole
 from ..actions import CatalogActions
 
@@ -10,11 +10,13 @@ class ImageCatalogResponse(BaseModel):
     catalog: ImageFamilyOptions
 
 
-class ResourceTiersResponse(BaseModel):
+class ResourceCategoriesResponse(BaseModel):
     actions: CatalogActions
-    catalog: dict[SpawnRole, ResourceTierOptions]
+    catalog: dict[SpawnRole, dict[str, ResourceCategory]]
 
 
-class ProfileCatalogResponse(BaseModel):
+class WorkspacePresetsResponse(BaseModel):
+    """The workspace presets, in display order; empty if the provider defines none."""
+
     actions: CatalogActions
-    catalog: dict[SpawnRole, ProfileOptions]
+    catalog: dict[str, WorkspacePreset]

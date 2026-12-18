@@ -232,98 +232,6 @@
         }
       }
     },
-    "/v1/courses/{course_id}/environment": {
-      "get": {
-        "tags": [
-          "Courses"
-        ],
-        "summary": "Get Course Environment",
-        "operationId": "get_course_environment_v1_courses__course_id__environment_get",
-        "parameters": [
-          {
-            "name": "course_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Course Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Environment"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "Courses"
-        ],
-        "summary": "Patch Course Environment",
-        "operationId": "patch_course_environment_v1_courses__course_id__environment_patch",
-        "parameters": [
-          {
-            "name": "course_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Course Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnvironmentUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Environment"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/courses/{course_id}/terms": {
       "get": {
         "tags": [
@@ -924,20 +832,20 @@
         }
       }
     },
-    "/v1/catalogs/resource-tiers": {
+    "/v1/catalogs/resource-categories": {
       "get": {
         "tags": [
           "Infrastructure"
         ],
         "summary": "List Resources",
-        "operationId": "list_resources_v1_catalogs_resource_tiers_get",
+        "operationId": "list_resources_v1_catalogs_resource_categories_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResourceTiersResponse"
+                  "$ref": "#/components/schemas/ResourceCategoriesResponse"
                 }
               }
             }
@@ -945,20 +853,20 @@
         }
       }
     },
-    "/v1/catalogs/profile-catalog": {
+    "/v1/catalogs/workspace-presets": {
       "get": {
         "tags": [
           "Infrastructure"
         ],
-        "summary": "List Profiles",
-        "operationId": "list_profiles_v1_catalogs_profile_catalog_get",
+        "summary": "List Workspace Presets",
+        "operationId": "list_workspace_presets_v1_catalogs_workspace_presets_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProfileCatalogResponse"
+                  "$ref": "#/components/schemas/WorkspacePresetsResponse"
                 }
               }
             }
@@ -1741,9 +1649,6 @@
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadataActions"
           },
-          "environment": {
-            "$ref": "#/components/schemas/CourseEnvironmentActions"
-          },
           "terms": {
             "$ref": "#/components/schemas/CourseTermsActions"
           },
@@ -1756,7 +1661,6 @@
           "view",
           "remove",
           "metadata",
-          "environment",
           "terms",
           "members"
         ],
@@ -1784,26 +1688,9 @@
       },
       "CourseConfig": {
         "properties": {
-          "spawn_role_selections": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/SpawnRoleSelection"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Spawn Role Selections",
-            "description": "Per-spawn role selection configuration."
-          },
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadata",
             "description": "Metadata information about the course."
-          },
-          "image_family": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Image Family",
-            "description": "Image family for new terms; each gets the family's default tag."
           },
           "terms": {
             "additionalProperties": {
@@ -1811,14 +1698,12 @@
             },
             "type": "object",
             "title": "Terms",
-            "description": "Per-term configuration overrides."
+            "description": "Per-term configuration."
           }
         },
         "type": "object",
         "required": [
-          "spawn_role_selections",
-          "metadata",
-          "image_family"
+          "metadata"
         ],
         "title": "CourseConfig"
       },
@@ -1826,9 +1711,6 @@
         "properties": {
           "metadata": {
             "$ref": "#/components/schemas/CourseMetadataResponse"
-          },
-          "environment": {
-            "$ref": "#/components/schemas/Environment"
           },
           "terms": {
             "items": {
@@ -1844,24 +1726,10 @@
         "type": "object",
         "required": [
           "metadata",
-          "environment",
           "terms",
           "actions"
         ],
         "title": "CourseDetailResponse"
-      },
-      "CourseEnvironmentActions": {
-        "properties": {
-          "select": {
-            "type": "boolean",
-            "title": "Select"
-          }
-        },
-        "type": "object",
-        "required": [
-          "select"
-        ],
-        "title": "CourseEnvironmentActions"
       },
       "CourseMembersActions": {
         "properties": {
@@ -2041,37 +1909,72 @@
                 "type": "null"
               }
             ]
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresetWorkspace"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CustomWorkspace"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "custom": "#/components/schemas/CustomWorkspace",
+                    "preset": "#/components/schemas/PresetWorkspace"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace",
+            "description": "A standard (`kind: preset`) or custom (`kind: custom`) workspace. Empty to copy the latest term."
           }
         },
         "type": "object",
         "title": "CreateTermRequest",
-        "description": "Request body for creating a term. The term's environment comes from the course."
+        "description": "Request body for creating a term.\n\nThe term's environment comes from a standard workspace (a preset), is a custom workspace\nwith the defaults, or is copied from the latest term. If the catalog has presets, the\nfirst term and a term whose latest term is no longer fully available must choose."
+      },
+      "CustomWorkspace": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "custom",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CustomWorkspace",
+        "description": "A custom workspace: the default image and every category's default option."
       },
       "Environment": {
         "properties": {
           "image": {
-            "$ref": "#/components/schemas/PartialImageSelection"
+            "$ref": "#/components/schemas/ImageSelection"
           },
-          "resources": {
+          "resource_selections": {
             "additionalProperties": {
-              "type": "string"
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
             },
             "propertyNames": {
               "$ref": "#/components/schemas/SpawnRole"
             },
             "type": "object",
-            "title": "Resources",
-            "default": {}
-          },
-          "profiles": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Profiles",
+            "title": "Resource Selections",
+            "description": "Per spawn role: category name -> option name, for every category in the catalog. A category the term has no value for shows its default.",
             "default": {}
           },
           "unavailable": {
@@ -2081,6 +1984,42 @@
             "type": "array",
             "title": "Unavailable",
             "default": []
+          },
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "The workspace preset the term uses; empty for a custom workspace."
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspacePreset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The preset as it was when picked, with the provider's current name and purpose; with the picked ones if the provider has removed it since."
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkspaceSetupStatus",
+            "default": "custom"
+          },
+          "preset_differences": {
+            "items": {
+              "$ref": "#/components/schemas/PresetDifference"
+            },
+            "type": "array",
+            "title": "Preset Differences",
+            "description": "Where the provider's current preset differs from the one picked.",
+            "default": []
           }
         },
         "type": "object",
@@ -2088,25 +2027,47 @@
           "image"
         ],
         "title": "Environment",
-        "description": "Response body containing the environment configuration of a course or term.\n\nA course has no image tag; each new term gets the family's default tag."
+        "description": "Response body containing the environment configuration of a term."
       },
       "EnvironmentUpdate": {
         "properties": {
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "A workspace preset whose image and resources replace the term's."
+          },
           "image": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PartialImageSelection"
+                "$ref": "#/components/schemas/ImageSelection"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "resources": {
+          "resource_selections": {
             "anyOf": [
               {
                 "additionalProperties": {
-                  "type": "string"
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object"
                 },
                 "propertyNames": {
                   "$ref": "#/components/schemas/SpawnRole"
@@ -2117,29 +2078,13 @@
                 "type": "null"
               }
             ],
-            "title": "Resources"
-          },
-          "profiles": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "propertyNames": {
-                  "$ref": "#/components/schemas/SpawnRole"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profiles"
+            "title": "Resource Selections",
+            "description": "Per spawn role: category name -> option name. Only the categories given are changed; null resets a category to the catalog's default."
           }
         },
         "type": "object",
         "title": "EnvironmentUpdate",
-        "description": "Request body for updating the environment configuration of a course or term.\n\nA course ignores the image tag; a term without one gets the family's default tag."
+        "description": "Request body for updating the environment configuration of a term.\n\nA preset is applied first; an image or resource options that differ from the term's\npreset make the term custom (no preset name)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2239,6 +2184,7 @@
           },
           "tag": {
             "type": "string",
+            "minLength": 1,
             "title": "Tag"
           }
         },
@@ -2249,7 +2195,7 @@
           "tag"
         ],
         "title": "ImageSelection",
-        "description": "A selection of an image family and an optional tag."
+        "description": "A selection of an image family and a tag; both are always given."
       },
       "ImageTagInfo": {
         "properties": {
@@ -2304,16 +2250,12 @@
           },
           "resources": {
             "$ref": "#/components/schemas/CatalogActions"
-          },
-          "profiles": {
-            "$ref": "#/components/schemas/CatalogActions"
           }
         },
         "type": "object",
         "required": [
           "images",
-          "resources",
-          "profiles"
+          "resources"
         ],
         "title": "LmsCatalogsActions"
       },
@@ -2408,42 +2350,101 @@
         "title": "MembershipPatch",
         "description": "Request body for add/remove membership operations."
       },
-      "PartialImageSelection": {
+      "PresetDifference": {
         "properties": {
-          "family": {
+          "kind": {
             "type": "string",
-            "minLength": 1,
-            "title": "Family"
+            "enum": [
+              "image_family",
+              "image_tag",
+              "resource_option"
+            ],
+            "title": "Kind"
           },
-          "tag": {
+          "spawn_role": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "$ref": "#/components/schemas/SpawnRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Tag"
+            "title": "Category"
+          },
+          "snapshot_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Value"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "PresetDifference",
+        "description": "A value in which the provider's current preset differs from the term's snapshot."
+      },
+      "PresetWorkspace": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "preset",
+            "title": "Kind"
+          },
+          "preset_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Preset Name"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "family"
+          "kind",
+          "preset_name"
         ],
-        "title": "PartialImageSelection",
-        "description": "A partial selection of an image family and an optional tag."
+        "title": "PresetWorkspace",
+        "description": "A standard workspace: the term gets the preset's values."
       },
-      "ProfileCatalogResponse": {
+      "ResourceCategoriesResponse": {
         "properties": {
           "actions": {
             "$ref": "#/components/schemas/CatalogActions"
           },
           "catalog": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/ProfileOptions"
+              "additionalProperties": {
+                "$ref": "#/components/schemas/ResourceCategory"
+              },
+              "type": "object"
             },
             "propertyNames": {
               "$ref": "#/components/schemas/SpawnRole"
@@ -2457,9 +2458,9 @@
           "actions",
           "catalog"
         ],
-        "title": "ProfileCatalogResponse"
+        "title": "ResourceCategoriesResponse"
       },
-      "ProfileOption": {
+      "ResourceCategory": {
         "properties": {
           "display_name": {
             "type": "string",
@@ -2467,50 +2468,35 @@
             "title": "Display Name"
           },
           "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "display_name"
-        ],
-        "title": "ProfileOption",
-        "description": "A profile option for a specific spawn role."
-      },
-      "ProfileOptions": {
-        "properties": {
-          "default_profile": {
             "type": "string",
             "minLength": 1,
-            "title": "Default Profile"
+            "title": "Description"
           },
-          "profiles": {
+          "default_option": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Default Option"
+          },
+          "options": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/ProfileOption"
+              "$ref": "#/components/schemas/ResourceOption"
             },
             "type": "object",
-            "title": "Profiles"
+            "title": "Options"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "default_profile",
-          "profiles"
+          "display_name",
+          "description",
+          "default_option",
+          "options"
         ],
-        "title": "ProfileOptions",
-        "description": "A collection of profile options for a specific spawn role."
+        "title": "ResourceCategory",
+        "description": "One independent resource choice of a spawn role, e.g. the resource tier or the GPU.\n\nA term without a value for the category uses its default option, so the default\nshould be the safe choice (e.g. \"No GPU\")."
       },
-      "ResourceTierOption": {
+      "ResourceOption": {
         "properties": {
           "display_name": {
             "type": "string",
@@ -2554,55 +2540,8 @@
           "display_name",
           "description"
         ],
-        "title": "ResourceTierOption",
-        "description": "A resource tier option for a specific spawn role."
-      },
-      "ResourceTierOptions": {
-        "properties": {
-          "default_tier": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Default Tier"
-          },
-          "tiers": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ResourceTierOption"
-            },
-            "type": "object",
-            "title": "Tiers"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "default_tier",
-          "tiers"
-        ],
-        "title": "ResourceTierOptions",
-        "description": "A collection of resource tier options for a specific spawn role."
-      },
-      "ResourceTiersResponse": {
-        "properties": {
-          "actions": {
-            "$ref": "#/components/schemas/CatalogActions"
-          },
-          "catalog": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ResourceTierOptions"
-            },
-            "propertyNames": {
-              "$ref": "#/components/schemas/SpawnRole"
-            },
-            "type": "object",
-            "title": "Catalog"
-          }
-        },
-        "type": "object",
-        "required": [
-          "actions",
-          "catalog"
-        ],
-        "title": "ResourceTiersResponse"
+        "title": "ResourceOption",
+        "description": "An option of a resource category, e.g. a resource tier or a GPU model."
       },
       "RoleActionsResponse": {
         "properties": {
@@ -2653,21 +2592,17 @@
       },
       "SpawnRoleSelection": {
         "properties": {
-          "resource_tier_name": {
-            "type": "string",
-            "title": "Resource Tier Name"
-          },
-          "profile_name": {
-            "type": "string",
-            "title": "Profile Name"
+          "resource_selections": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Resource Selections",
+            "description": "Category name -> option name. A category without a value uses its default."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "resource_tier_name",
-          "profile_name"
-        ],
         "title": "SpawnRoleSelection",
         "description": "A selection of spawn options for a specific spawn role"
       },
@@ -2900,6 +2835,10 @@
             "title": "Student Access End",
             "description": "Until when students may spawn the term. Empty means indefinitely."
           },
+          "image": {
+            "$ref": "#/components/schemas/ImageSelection",
+            "description": "Image configuration."
+          },
           "spawn_role_selections": {
             "additionalProperties": {
               "$ref": "#/components/schemas/SpawnRoleSelection"
@@ -2911,15 +2850,34 @@
             "title": "Spawn Role Selections",
             "description": "Per-spawn role selection configuration."
           },
-          "image": {
-            "$ref": "#/components/schemas/ImageSelection",
-            "description": "Image configuration."
+          "preset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name",
+            "description": "Name of the workspace preset the setup is based on. A label only: spawning uses the values above. Empty for a custom setup."
+          },
+          "preset_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspacePreset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The preset as it was when it was picked, to compare the setup with."
           }
         },
         "type": "object",
         "required": [
-          "spawn_role_selections",
-          "image"
+          "image",
+          "spawn_role_selections"
         ],
         "title": "TermConfig",
         "description": "Configuration for a specific term."
@@ -3072,6 +3030,9 @@
             "type": "array",
             "title": "Unavailable",
             "default": []
+          },
+          "workspace_status": {
+            "$ref": "#/components/schemas/WorkspaceSetupStatus"
           }
         },
         "type": "object",
@@ -3079,7 +3040,8 @@
           "course_id",
           "term_id",
           "created_at",
-          "actions"
+          "actions",
+          "workspace_status"
         ],
         "title": "TermSummaryResponse"
       },
@@ -3090,8 +3052,7 @@
             "enum": [
               "image_family",
               "image_tag",
-              "resource_tier",
-              "profile"
+              "resource_option"
             ],
             "title": "Kind"
           },
@@ -3108,7 +3069,19 @@
                 "type": "null"
               }
             ],
-            "description": "Set for resource tiers and profiles."
+            "description": "Set for resource options."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "Set for resource options."
           }
         },
         "type": "object",
@@ -3117,7 +3090,7 @@
           "name"
         ],
         "title": "UnavailableSelection",
-        "description": "A selected image family, image tag, resource tier or profile that is not in the catalog."
+        "description": "A selected image family, image tag or resource option that is not in the catalog."
       },
       "UserResponse": {
         "properties": {
@@ -3171,6 +3144,77 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkspacePreset": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description",
+            "description": "What the preset is for."
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageSelection",
+            "description": "The image family and the tag the preset pins; a new tag is a new version of the preset."
+          },
+          "spawn_role_selections": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SpawnRoleSelection"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SpawnRole"
+            },
+            "type": "object",
+            "title": "Spawn Role Selections"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "description",
+          "image"
+        ],
+        "title": "WorkspacePreset",
+        "description": "A named workspace setup a term can start from: an image and resource options.\n\nIn a catalog, a preset selects an option for every category of every spawn role\n(checked by InfrastructureCatalogOptions). A snapshot stored with a term may predate\na category; there, as in a term, a category without a value uses its default."
+      },
+      "WorkspacePresetsResponse": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/CatalogActions"
+          },
+          "catalog": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkspacePreset"
+            },
+            "type": "object",
+            "title": "Catalog"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actions",
+          "catalog"
+        ],
+        "title": "WorkspacePresetsResponse",
+        "description": "The workspace presets, in display order; empty if the provider defines none."
+      },
+      "WorkspaceSetupStatus": {
+        "type": "string",
+        "enum": [
+          "custom",
+          "as_picked",
+          "older_version",
+          "no_longer_offered",
+          "needs_attention"
+        ],
+        "title": "WorkspaceSetupStatus",
+        "description": "How a term's setup relates to its preset, in order of precedence (last first)."
       }
     }
   }

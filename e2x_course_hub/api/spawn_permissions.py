@@ -24,7 +24,7 @@ class SpawnPermissionSets:
 
 
 # What spawning with a given permission actually launches: the environment role to
-# use for tier/profile lookup, and whether the course directory is read-only.
+# use for resource lookup, and whether the course directory is read-only.
 PERMISSION_TO_SPAWN: dict[SpawnPermission, tuple[SpawnRole, bool]] = {
     SpawnPermission.SPAWN_STUDENT_PROFILE: (SpawnRole.STUDENT, False),
     SpawnPermission.SPAWN_GRADER_PROFILE: (SpawnRole.GRADER, False),

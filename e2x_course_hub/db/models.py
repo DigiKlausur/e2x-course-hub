@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -40,43 +40,12 @@ class CourseRow(Base):
     course_name: Mapped[str]
     description: Mapped[Optional[str]]
 
-    # Image family for new terms; each term gets the family's default tag when created.
-    image_family: Mapped[str]
-
     # Set by the repository; empty for courses created before this column existed.
     created_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
-
-    spawn_configs: Mapped[List["CourseSpawnConfigRow"]] = relationship(
-        back_populates="course",
-        cascade="all, delete-orphan",
-    )
 
     terms: Mapped[List["TermRow"]] = relationship(
         back_populates="course",
         cascade="all, delete-orphan",
-    )
-
-
-class CourseSpawnConfigRow(Base):
-    __tablename__ = "course_spawn_configs"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-
-    course_id: Mapped[str] = mapped_column(ForeignKey("courses.course_id", ondelete="CASCADE"))
-
-    spawn_role: Mapped[SpawnRole]
-
-    resource: Mapped[str]
-    profile: Mapped[str]
-
-    course: Mapped["CourseRow"] = relationship(back_populates="spawn_configs")
-
-    __table_args__ = (
-        UniqueConstraint(
-            "course_id",
-            "spawn_role",
-            name="uq_course_spawn_role",
-        ),
     )
 
 
@@ -92,6 +61,11 @@ class TermRow(Base):
     image_family: Mapped[str]
     image_tag: Mapped[str]
 
+    # The workspace preset the setup is based on, and the preset as it was when picked
+    # (a WorkspacePreset as JSON). Both empty for a custom setup.
+    preset_name: Mapped[Optional[str]]
+    preset_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
+
     # When students may spawn this term; empty means no limit on that side.
     student_access_start: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
     student_access_end: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
@@ -104,7 +78,7 @@ class TermRow(Base):
     # When the join link stops working; empty means it works until turned off.
     join_token_expires_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
 
-    spawn_configs: Mapped[List["TermSpawnConfigRow"]] = relationship(
+    resource_selections: Mapped[List["TermResourceSelectionRow"]] = relationship(
         back_populates="term",
         cascade="all, delete-orphan",
     )
@@ -120,8 +94,13 @@ class TermRow(Base):
     )
 
 
-class TermSpawnConfigRow(Base):
-    __tablename__ = "term_spawn_configs"
+class TermResourceSelectionRow(Base):
+    """The option a term selected in one resource category for one spawn role.
+
+    A category without a row uses its default option.
+    """
+
+    __tablename__ = "term_resource_selections"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
@@ -129,15 +108,17 @@ class TermSpawnConfigRow(Base):
 
     spawn_role: Mapped[SpawnRole]
 
-    resource: Mapped[str]
-    profile: Mapped[str]
+    category: Mapped[str]
 
-    term: Mapped["TermRow"] = relationship(back_populates="spawn_configs")
+    option: Mapped[str]
+
+    term: Mapped["TermRow"] = relationship(back_populates="resource_selections")
 
     __table_args__ = (
         UniqueConstraint(
             "term_row_id",
             "spawn_role",
-            name="uq_term_spawn_role",
+            "category",
+            name="uq_term_role_category",
         ),
     )

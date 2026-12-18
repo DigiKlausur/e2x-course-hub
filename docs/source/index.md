@@ -3,8 +3,8 @@
 The E2x Course Hub is a JupyterHub service for running multi-course, multi-term
 teaching deployments.
 
-- Courses, terms, and their environment configuration (image, resource tier, profile
-  per role) are stored in a database and managed through a REST API.
+- Courses, terms, and their environment configuration (image, resource options per role)
+  are stored in a database and managed through a REST API.
 - Course membership is backed by JupyterHub Groups and controlled through role-based
   access control (LMS admin, course creator, course owner, instructor, teaching
   assistant, student, observer), provided by

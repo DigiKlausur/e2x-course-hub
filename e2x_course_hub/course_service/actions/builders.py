@@ -14,7 +14,6 @@ from .can import Can
 from .models import (
     CatalogActions,
     CourseActions,
-    CourseEnvironmentActions,
     CourseMembersActions,
     CourseMetadataActions,
     CourseTermsActions,
@@ -70,11 +69,6 @@ def lms_actions(can: Can) -> LmsActions:
                 view=InfrastructurePermission.LMS_VIEW_RESOURCE_CATALOG,
                 manage=InfrastructurePermission.LMS_MANAGE_RESOURCE_CATALOG,
             ),
-            profiles=catalog(
-                can,
-                view=InfrastructurePermission.LMS_VIEW_PROFILE_CATALOG,
-                manage=InfrastructurePermission.LMS_MANAGE_PROFILE_CATALOG,
-            ),
         ),
     )
 
@@ -86,13 +80,6 @@ def course_actions(can: Can) -> CourseActions:
         metadata=CourseMetadataActions(
             view=can(CoursePermission.COURSE_VIEW_METADATA),
             edit=can(CoursePermission.COURSE_EDIT_METADATA),
-        ),
-        environment=CourseEnvironmentActions(
-            select=can(
-                CoursePermission.COURSE_SELECT_IMAGE,
-                CoursePermission.COURSE_SELECT_RESOURCES,
-                CoursePermission.COURSE_SELECT_PROFILES,
-            ),
         ),
         terms=CourseTermsActions(add=can(CoursePermission.TERM_ADD)),
         members=CourseMembersActions(
@@ -114,7 +101,6 @@ def term_actions(can: Can) -> TermActions:
             select=can(
                 CoursePermission.TERM_SELECT_IMAGE,
                 CoursePermission.TERM_SELECT_RESOURCES,
-                CoursePermission.TERM_SELECT_PROFILES,
             ),
         ),
         accessPeriod=TermAccessPeriodActions(

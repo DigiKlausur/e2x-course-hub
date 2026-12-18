@@ -3,7 +3,7 @@ import { infrastructureAPI } from "@api";
 import type {
   ImageCatalogResponse,
   ResourceCatalogResponse,
-  ProfileCatalogResponse,
+  WorkspacePresetsResponse,
 } from "@api/types";
 import { catalogKeys } from "./keys";
 
@@ -21,9 +21,9 @@ export function useResourceCatalog() {
   });
 }
 
-export function useProfileCatalog() {
-  return useQuery<ProfileCatalogResponse>({
-    queryKey: catalogKeys.profiles,
-    queryFn: () => infrastructureAPI.fetchProfileCatalog(),
+export function useWorkspacePresets() {
+  return useQuery<WorkspacePresetsResponse>({
+    queryKey: catalogKeys.presets,
+    queryFn: () => infrastructureAPI.fetchWorkspacePresets(),
   });
 }

@@ -4,7 +4,6 @@ from pydantic import BaseModel
 
 from ...schema.course import CourseMetadata
 from ..actions import CourseActions, LmsActions
-from ..common.schemas import Environment
 from ..terms.schemas import TermSummaryResponse
 
 
@@ -21,7 +20,6 @@ class CourseSummaryResponse(BaseModel):
 
 class CourseDetailResponse(BaseModel):
     metadata: CourseMetadataResponse
-    environment: Environment
     terms: list[TermSummaryResponse]
     actions: CourseActions
 

@@ -1,13 +1,9 @@
 from e2x_hub_rbac.auth import PermissionChecker
 
-from ...schema.catalog import ImageFamilyOptions, ProfileOptions, ResourceTierOptions
+from ...schema.catalog import ImageFamilyOptions, ResourceCategory, WorkspacePreset
 from ...schema.types import SpawnRole
 from ..actions import LmsActions, lms_actions, user_can
-from .schemas import (
-    ImageCatalogResponse,
-    ProfileCatalogResponse,
-    ResourceTiersResponse,
-)
+from .schemas import ImageCatalogResponse, ResourceCategoriesResponse, WorkspacePresetsResponse
 
 
 class InfrastructureAssembler:
@@ -22,16 +18,16 @@ class InfrastructureAssembler:
             actions=self._lms_actions().catalogs.images, catalog=image_catalog
         )
 
-    def resource_tiers(
-        self, resource_tiers: dict[SpawnRole, ResourceTierOptions]
-    ) -> ResourceTiersResponse:
-        return ResourceTiersResponse(
-            actions=self._lms_actions().catalogs.resources, catalog=resource_tiers
+    def resource_categories(
+        self, resource_categories: dict[SpawnRole, dict[str, ResourceCategory]]
+    ) -> ResourceCategoriesResponse:
+        return ResourceCategoriesResponse(
+            actions=self._lms_actions().catalogs.resources, catalog=resource_categories
         )
 
-    def profile_catalog(
-        self, available_profiles: dict[SpawnRole, ProfileOptions]
-    ) -> ProfileCatalogResponse:
-        return ProfileCatalogResponse(
-            actions=self._lms_actions().catalogs.profiles, catalog=available_profiles
+    def workspace_presets(
+        self, workspace_presets: dict[str, WorkspacePreset]
+    ) -> WorkspacePresetsResponse:
+        return WorkspacePresetsResponse(
+            actions=self._lms_actions().catalogs.resources, catalog=workspace_presets
         )

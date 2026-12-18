@@ -2,13 +2,33 @@
 
 A course runs in one or more semesters, such as `WS23`. Students, teaching
 assistants, instructors and observers are members of a semester, not of the course,
-and every semester has its own notebook image and resources.
+and every semester has its own workspace: the software and computing power students
+and graders get (see **The workspace** below).
 
 ## Create a semester
 
 Course owners click **Create Semester** on the course's **Overview** tab and enter a
-semester ID such as `WS23`. The new semester starts with the course's semester
-template and the current default version of its image family (see {doc}`courses`).
+semester ID such as `WS23`.
+
+The new semester starts with a copy of the workspace of the course's most recently
+created semester. A standard workspace is copied with its version, so the new semester
+may start with **Update available** (see below). A custom workspace gets the current
+default version of its image.
+
+You pick a workspace instead when:
+
+- it is the first semester of the course, or
+- the most recent semester uses something that is no longer offered, for example a
+  retired GPU or a removed standard workspace. The dialog says what is missing.
+
+Then the dialog shows the standard workspaces as cards. **Details** on a card shows
+its settings; **Use this workspace** selects it and **Back** returns to the form. The
+**Custom workspace** card starts with the default image and settings, which you can
+adjust after creating the semester (see **Change the workspace** below).
+
+If the deployment offers no standard workspaces, the first semester starts with the
+deployment's defaults, and later semesters always copy the most recent one.
+
 Under **Student access**, choose **Unrestricted** to let students start notebook
 servers at any time, or **Restricted** to set when it opens or closes (see **Set the
 student access period** below).
@@ -32,15 +52,66 @@ The **Overview** tab shows:
 - **Student join link**: the link with which students join the semester themselves
   (see **Invite students with a join link** below). Only course owners and
   instructors see it.
-- **Semester Runtime**: the notebook image, student resources and grader resources of
-  this semester.
+- **Workspace**: what students and graders get when they start their notebook server
+  in this semester (see below).
 
-## Change the semester runtime
+## The workspace
 
-Course owners and instructors can click **Change** next to a setting in **Semester
-Runtime**. The change only affects this semester. It applies to notebook servers that
-are started after the change. Servers that are already running keep their old
-settings until they are restarted.
+A workspace consists of:
+
+| Part                 | Meaning                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| **Image** and **Image version** | The software: the image family, such as a data science image, and the version notebook servers start from. |
+| **Student** / **Grader** resources | The computing power: one choice per resource category, such as **Resources** (CPU, memory, …) or **GPU**, separately for students and graders. |
+
+The administrators of the deployment define what can be chosen: the images and their
+versions, the resource categories and their options, and usually a few **standard
+workspaces** (such as "Data" or "GPU") that bundle an image version and resources for a
+purpose. They are not defined in the course service.
+
+A semester either uses a standard workspace or a **Custom workspace**. Changing a
+single value of a standard workspace makes the semester's workspace custom.
+
+The **Workspace** card shows the workspace's name and what it is for. **Details** shows
+all of its settings. A badge shows when something deserves a look:
+
+| Badge                | Meaning                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| (none)               | Nothing to do.                                                       |
+| **Update available** | The administrators have changed the standard workspace since this semester picked it. The semester keeps its version until you update. |
+| **No longer offered** | The administrators have removed the standard workspace. The semester keeps its settings, so servers still start; choose another workspace when convenient. |
+| **Needs attention**  | The semester uses something that is no longer offered. Students and graders cannot start their servers until you choose another workspace. |
+
+### Update to the current version
+
+With **Update available**, course owners and instructors click **Review update** on
+the card. The dialog lists each change (old → new); **Update to current version**
+applies them.
+
+### Change the workspace
+
+Course owners and instructors click **Change** on the **Workspace** card:
+
+- **Pick a standard workspace:** select its card and click **Save Changes**. The
+  semester gets a copy of the workspace's settings; later changes by the
+  administrators only apply when you update.
+- **Details** on a card shows its settings. From there, **Use this workspace** saves it
+  directly, **Customize** opens these settings for editing, and **Back** returns to
+  the cards.
+- **Custom workspace** shows every value as a dropdown. Values you changed are marked
+  **changed**. **Use a standard workspace** returns to the cards.
+
+A semester with a custom workspace opens the dropdowns directly. If the deployment
+offers no standard workspaces, the dialog shows only the dropdowns.
+
+A change only affects this semester. It applies to notebook servers that are started
+after the change. Servers that are already running keep their old workspace until they
+are restarted.
+
+```{note}
+A resource category the administrators add later uses its default (for example "No
+GPU") in existing semesters.
+```
 
 ## Start a notebook server
 

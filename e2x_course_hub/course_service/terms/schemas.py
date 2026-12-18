@@ -4,6 +4,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from ...schema.catalog import UnavailableSelection
 from ...schema.course import StudentAccessPeriod
+from ...schema.workspace_setup import WorkspaceChoice, WorkspaceSetupStatus
 from ..actions import TermActions
 from ..common.schemas import Environment
 
@@ -14,6 +15,7 @@ class TermSummaryResponse(BaseModel):
     created_at: datetime | None
     actions: TermActions
     unavailable: list[UnavailableSelection] = []
+    workspace_status: WorkspaceSetupStatus
 
 
 class TermDetailResponse(BaseModel):
@@ -26,9 +28,19 @@ class TermDetailResponse(BaseModel):
 
 
 class CreateTermRequest(BaseModel):
-    """Request body for creating a term. The term's environment comes from the course."""
+    """Request body for creating a term.
+
+    The term's environment comes from a standard workspace (a preset), is a custom workspace
+    with the defaults, or is copied from the latest term. If the catalog has presets, the
+    first term and a term whose latest term is no longer fully available must choose.
+    """
 
     access_period: StudentAccessPeriod | None = None
+    workspace: WorkspaceChoice | None = Field(
+        default=None,
+        description="A standard (`kind: preset`) or custom (`kind: custom`) workspace. "
+        "Empty to copy the latest term.",
+    )
 
 
 class StudentJoinLinkUpdate(BaseModel):

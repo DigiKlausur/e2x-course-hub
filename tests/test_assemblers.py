@@ -1,18 +1,14 @@
 from types import SimpleNamespace
 
-from conftest import CATALOG, make_course, make_term
+from conftest import CATALOG, CATALOG_WITH_PRESETS, make_term
 
-from e2x_course_hub.course_service.courses.assembler import CourseAssembler
 from e2x_course_hub.course_service.terms.assembler import TermAssembler
 from e2x_course_hub.schema.catalog import UnavailableSelection
-from e2x_course_hub.schema.selection import SpawnRoleSelection
-from e2x_course_hub.schema.types import SpawnRole
 
 # Only `unavailable` is under test, so the user may do nothing.
 NO_PERMISSIONS = SimpleNamespace(has_permission=lambda *args, **kwargs: False)
 
 TERM_ASSEMBLER = TermAssembler(NO_PERMISSIONS, CATALOG)
-COURSE_ASSEMBLER = CourseAssembler(NO_PERMISSIONS, TERM_ASSEMBLER, CATALOG)
 
 # `make_term` uses the tag "latest", which the catalog does not have.
 MISSING_TAG = [UnavailableSelection(kind="image_tag", name="latest")]
@@ -30,16 +26,13 @@ def test_term_environment_lists_a_tag_missing_from_the_catalog():
     assert environment.unavailable == MISSING_TAG
 
 
-def test_course_environment_is_available_when_everything_is_in_the_catalog():
-    assert COURSE_ASSEMBLER.environment(make_course()).unavailable == []
-
-
-def test_course_environment_lists_a_resource_tier_missing_from_the_catalog():
-    course = make_course()
-    course.spawn_role_selections[SpawnRole.GRADER] = SpawnRoleSelection(
-        resource_tier_name="large", profile_name="default"
+def test_term_environment_hides_a_preset_whose_values_were_changed():
+    # Stored before decision 0002: `make_term`'s student tier "small" differs from the
+    # snapshot's "medium".
+    term = make_term(
+        preset_name="data", preset_snapshot=CATALOG_WITH_PRESETS.workspace_presets["data"]
     )
 
-    assert COURSE_ASSEMBLER.environment(course).unavailable == [
-        UnavailableSelection(kind="resource_tier", name="large", spawn_role=SpawnRole.GRADER)
-    ]
+    environment = TermAssembler(NO_PERMISSIONS, CATALOG_WITH_PRESETS).environment(term)
+
+    assert (environment.preset_name, environment.preset) == (None, None)

@@ -2,6 +2,11 @@ from e2x_hub_rbac.auth import PermissionChecker
 
 from ...schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from ...schema.course import StudentAccessPeriod, TermConfig
+from ...schema.workspace_setup import (
+    compare_with_preset,
+    displayed_preset,
+    matches_preset_snapshot,
+)
 from ..actions import TermActions, term_actions, user_can
 from ..common.schemas import Environment
 from .schemas import TermDetailResponse, TermSummaryResponse
@@ -27,13 +32,24 @@ class TermAssembler:
         Args:
             term_config (TermConfig): The configuration of the term, including selected environment.
         Returns:
-            EnvironmentSelection: The assembled environment selection containing image, resources,
-                and profiles.
+            Environment: The image and, per spawn role, the option of every resource
+                category in the catalog (the category default where the term has no value).
         """
+        status, differences = compare_with_preset(self.catalog, term_config)
+        # A label whose values were changed (data from before decision 0002) is not shown.
+        is_preset = matches_preset_snapshot(self.catalog, term_config)
         return Environment(
             image=term_config.image.model_dump(),
-            resources=term_config.get_resource_selections(),
-            profiles=term_config.get_profile_selections(),
+            preset_name=term_config.preset_name if is_preset else None,
+            preset=displayed_preset(self.catalog, term_config) if is_preset else None,
+            status=status,
+            preset_differences=differences,
+            resource_selections={
+                role: role_options.resolve_resource_selections(
+                    term_config.get_spawn_role_selection(role).resource_selections
+                )
+                for role, role_options in self.catalog.spawn_role_options.items()
+            },
             unavailable=self._unavailable(term_config),
         )
 
@@ -69,6 +85,7 @@ class TermAssembler:
             created_at=term_config.created_at,
             actions=self._actions(course_id, term_id),
             unavailable=self._unavailable(term_config),
+            workspace_status=compare_with_preset(self.catalog, term_config)[0],
         )
 
     def detail(self, course_id: str, term_id: str, term_config: TermConfig) -> TermDetailResponse:
