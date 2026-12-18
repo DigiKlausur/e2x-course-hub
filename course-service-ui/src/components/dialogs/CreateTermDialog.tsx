@@ -58,7 +58,8 @@ export function CreateTermDialog({
   /** The standard workspace whose details are shown instead of the form. */
   const [detailsOf, setDetailsOf] = useState<string | null>(null);
 
-  const { data: presets } = useWorkspacePresets();
+  // Creating a semester needs the catalog, also when it copies the latest one.
+  const { data: presets, isError: catalogUnavailable } = useWorkspacePresets();
   const presetCatalog = presets?.catalog ?? {};
   const { required: presetRequired, latest } = presetRequirement(
     terms,
@@ -76,6 +77,7 @@ export function CreateTermDialog({
     normalizedExisting.has(termId.trim().toLowerCase());
   const isValidId = /^[A-Za-z0-9][A-Za-z0-9-_]+$/.test(termId.trim());
   const isValid =
+    !catalogUnavailable &&
     isValidId &&
     !isDuplicate &&
     accessPeriodDraftError(accessPeriod) === null &&
@@ -197,7 +199,11 @@ export function CreateTermDialog({
             <p className="block text-sm font-semibold mb-1.5">
               {workspaceSetupText.title}
             </p>
-            {presetRequired ? (
+            {catalogUnavailable ? (
+              <Alert variant="warning">
+                {createSemesterText.catalogUnavailable}
+              </Alert>
+            ) : presetRequired ? (
               <>
                 {latest === null ? (
                   <p className="text-sm text-gray-600 mb-3">

@@ -308,6 +308,9 @@ export const workspaceSetupText = {
   needsAttention:
     "Students and graders can't start their servers until another workspace is chosen.",
   chooseAnother: "Choose another workspace",
+  catalogUnavailable:
+    "The workspace catalog can't be read right now, so details and changes are " +
+    "unavailable. Try again later or contact the administrators.",
   noLongerOffered:
     "This standard workspace is no longer offered. The semester keeps its settings, " +
     "so servers still start.",
@@ -359,6 +362,9 @@ export const createSemesterText = {
   latestNoLongerOffered: (termId: string) =>
     `The standard workspace of ${termId} is no longer offered.`,
   pickPreset: "Pick a workspace for the new semester.",
+  catalogUnavailable:
+    "The workspace catalog can't be read right now, so no semester can be created. " +
+    "Try again later or contact the administrators.",
   customCard:
     "Starts with the default image and settings. Adjust them after creating.",
   copiesLatest: (termId: string) =>

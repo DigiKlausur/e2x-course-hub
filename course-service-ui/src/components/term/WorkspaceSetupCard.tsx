@@ -31,6 +31,8 @@ export function WorkspaceSetupCard({
 }: Props) {
   const { status, preset_differences, unavailable = [] } = environment;
   const badge = workspaceSetupBadges[status];
+  // Details and changes need the catalog.
+  const catalogReadable = status !== "catalog_unavailable";
 
   return (
     <Card>
@@ -45,7 +47,7 @@ export function WorkspaceSetupCard({
             {workspaceName(environment)}
           </span>
           {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
-          {canChange && (
+          {canChange && catalogReadable && (
             <Button variant="secondary" className="ml-auto" onClick={onChange}>
               Change
             </Button>
@@ -54,13 +56,19 @@ export function WorkspaceSetupCard({
         <p className="text-sm text-gray-500 mt-2">
           {workspacePurpose(environment)}
         </p>
-        <button
-          type="button"
-          onClick={onShowDetails}
-          className="mt-2 text-sm font-semibold text-hbrs-dark-blue underline"
-        >
-          {workspaceSetupText.details}
-        </button>
+        {catalogReadable ? (
+          <button
+            type="button"
+            onClick={onShowDetails}
+            className="mt-2 text-sm font-semibold text-hbrs-dark-blue underline"
+          >
+            {workspaceSetupText.details}
+          </button>
+        ) : (
+          <Alert variant="info" className="mt-4">
+            {workspaceSetupText.catalogUnavailable}
+          </Alert>
+        )}
 
         {status === "older_version" && (
           <Alert variant="info" className="mt-4">
