@@ -3,6 +3,7 @@ from e2x_hub_rbac.auth import PermissionChecker
 from ...schema.catalog import InfrastructureCatalogOptions, UnavailableSelection
 from ...schema.course import StudentAccessPeriod, TermConfig
 from ...schema.workspace_setup import (
+    WorkspaceSetupStatus,
     compare_with_preset,
     displayed_preset,
     matches_preset_snapshot,
@@ -14,8 +15,11 @@ from .schemas import TermDetailResponse, TermSummaryResponse
 
 class TermAssembler:
     def __init__(
-        self, permission_checker: PermissionChecker, catalog: InfrastructureCatalogOptions
+        self,
+        permission_checker: PermissionChecker,
+        catalog: InfrastructureCatalogOptions | None,
     ):
+        """`catalog` is None if it cannot be read; terms then show their stored values."""
         self.permission_checker = permission_checker
         self.catalog = catalog
 
@@ -23,7 +27,27 @@ class TermAssembler:
         return term_actions(user_can(self.permission_checker, course_id, term_id))
 
     def _unavailable(self, term_config: TermConfig) -> list[UnavailableSelection]:
+        if self.catalog is None:
+            return []
         return self.catalog.find_unavailable(term_config.image, term_config.spawn_role_selections)
+
+    def _status(self, term_config: TermConfig) -> WorkspaceSetupStatus:
+        if self.catalog is None:
+            return WorkspaceSetupStatus.CATALOG_UNAVAILABLE
+        return compare_with_preset(self.catalog, term_config)[0]
+
+    def _stored_environment(self, term_config: TermConfig) -> Environment:
+        """The term's values as stored, for when the catalog cannot be read."""
+        return Environment(
+            image=term_config.image.model_dump(),
+            preset_name=term_config.preset_name,
+            preset=term_config.preset_snapshot,
+            status=WorkspaceSetupStatus.CATALOG_UNAVAILABLE,
+            resource_selections={
+                role: selection.resource_selections
+                for role, selection in term_config.spawn_role_selections.items()
+            },
+        )
 
     def environment(self, term_config: TermConfig) -> Environment:
         """
@@ -34,7 +58,10 @@ class TermAssembler:
         Returns:
             Environment: The image and, per spawn role, the option of every resource
                 category in the catalog (the category default where the term has no value).
+                Without a catalog, the stored values only.
         """
+        if self.catalog is None:
+            return self._stored_environment(term_config)
         status, differences = compare_with_preset(self.catalog, term_config)
         # A label whose values were changed (data from before decision 0002) is not shown.
         is_preset = matches_preset_snapshot(self.catalog, term_config)
@@ -85,7 +112,7 @@ class TermAssembler:
             created_at=term_config.created_at,
             actions=self._actions(course_id, term_id),
             unavailable=self._unavailable(term_config),
-            workspace_status=compare_with_preset(self.catalog, term_config)[0],
+            workspace_status=self._status(term_config),
         )
 
     def detail(self, course_id: str, term_id: str, term_config: TermConfig) -> TermDetailResponse:

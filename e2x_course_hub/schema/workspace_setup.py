@@ -27,6 +27,8 @@ class WorkspaceSetupStatus(StrEnum):
     OLDER_VERSION = "older_version"  # values = snapshot, but the preset has changed since
     NO_LONGER_OFFERED = "no_longer_offered"  # values = snapshot, but the preset is gone
     NEEDS_ATTENTION = "needs_attention"  # a value is no longer in the catalog
+    # Not decided by compare_with_preset: the catalog cannot be read, so nothing is known.
+    CATALOG_UNAVAILABLE = "catalog_unavailable"
 
 
 class PresetWorkspace(BaseModel):

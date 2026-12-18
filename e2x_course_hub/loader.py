@@ -13,6 +13,7 @@ from typing import Optional
 from e2x_hub_rbac.backend.jupyterhub import HubAPI
 
 from .api.api import API
+from .api.catalog_access import MissingCatalogProvider
 from .api.spawn_offering_api import SpawnOfferingAPI
 from .contract.providers import InfrastructureCatalogProvider
 from .db.repository import CourseRepository, get_course_repository_from_db_url
@@ -63,6 +64,18 @@ def load_infrastructure_catalog_provider(entry_point_name: str) -> Infrastructur
         )
 
 
+def _load_provider_or_stand_in(entry_point_name: str) -> InfrastructureCatalogProvider:
+    """The provider, or a stand-in whose calls fail, so the service still starts.
+
+    Without a catalog, only what needs it is unavailable (see `api.catalog_access`).
+    """
+    try:
+        return load_infrastructure_catalog_provider(entry_point_name)
+    except Exception as error:
+        logger.error("No infrastructure catalog provider, workspaces are unavailable: %s", error)
+        return MissingCatalogProvider(str(error))
+
+
 def get_course_repository(
     course_db_url: Optional[str] = None,
     settings: Optional[CourseSettings] = None,
@@ -94,9 +107,7 @@ def load_api(settings: Optional[CoreSettings] = None) -> API:
     """
     settings = settings or CoreSettings()
     hub_api = HubAPI(api_token=settings.hub_api.token, api_url=settings.hub_api.url)
-    infrastructure_catalog_provider = load_infrastructure_catalog_provider(
-        settings.infrastructure.provider
-    )
+    infrastructure_catalog_provider = _load_provider_or_stand_in(settings.infrastructure.provider)
     course_repository = get_course_repository(settings=settings.courses)
 
     logger.info("Building API with membership settings: %s", settings.membership)

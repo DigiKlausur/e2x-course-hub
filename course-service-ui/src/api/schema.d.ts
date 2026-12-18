@@ -1084,7 +1084,7 @@ export interface components {
          * @description How a term's setup relates to its preset, in order of precedence (last first).
          * @enum {string}
          */
-        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "no_longer_offered" | "needs_attention";
+        WorkspaceSetupStatus: "custom" | "as_picked" | "older_version" | "no_longer_offered" | "needs_attention" | "catalog_unavailable";
     };
     responses: never;
     parameters: never;

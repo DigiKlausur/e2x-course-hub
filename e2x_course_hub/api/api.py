@@ -5,6 +5,7 @@ from e2x_hub_rbac.backend.jupyterhub import HubAPI
 
 from ..contract.providers import InfrastructureCatalogProvider
 from ..db.repository import CourseRepository
+from .catalog_access import GuardedCatalogProvider
 from .course_api import CourseAPI
 from .infrastructure_api import InfrastructureAPI
 from .membership_api import MembershipAPI
@@ -24,6 +25,7 @@ class API:
     ):
         if logger is None:
             logger = getLogger(__name__)
+        infrastructure_provider = GuardedCatalogProvider(infrastructure_provider, logger)
 
         self.courses = CourseAPI(
             course_repository=course_repository,

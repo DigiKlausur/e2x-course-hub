@@ -10,6 +10,7 @@ from ...api.course_api import CourseAPI
 from ...api.infrastructure_api import InfrastructureAPI
 from ...api.membership_api import MembershipAPI
 from ...api.role_permissions import ROLE_PERMISSIONS
+from ...errors import CatalogUnavailableError
 from ...schema.catalog import InfrastructureCatalogOptions
 from ...settings import UsernameSettings
 
@@ -53,9 +54,15 @@ def get_infrastructure_api(api: API = Depends(get_api)) -> InfrastructureAPI:
     return api.infrastructure
 
 
-def get_catalog(api: API = Depends(get_api)) -> InfrastructureCatalogOptions:
-    """The infrastructure catalog, for marking selections that are no longer in it."""
-    return api.infrastructure.infrastructure_options
+def get_catalog(api: API = Depends(get_api)) -> InfrastructureCatalogOptions | None:
+    """The infrastructure catalog, for marking selections that are no longer in it.
+
+    None if it cannot be read (already logged), so pages that only show terms still work.
+    """
+    try:
+        return api.infrastructure.infrastructure_options
+    except CatalogUnavailableError:
+        return None
 
 
 # ── Actions ─────────────────────────────────────────────────────────

@@ -234,3 +234,20 @@ class ImageTagNotFoundError(APIError):
             "in the infrastructure catalog."
         )
         super().__init__(detail=detail, family_name=family_name, tag_name=tag_name)
+
+
+class CatalogUnavailableError(APIError):
+    """
+    Error raised when the infrastructure catalog cannot be read: the provider is missing
+    or failed. The provider's error is logged, not returned.
+    """
+
+    status_code: int = 503
+    type_uri: str = "urn:e2x-course-hub:catalog-unavailable"
+    title: str = "Catalog Unavailable"
+
+    def __init__(self):
+        super().__init__(
+            detail="The workspace catalog cannot be read right now. Try again later or "
+            "contact the administrators."
+        )

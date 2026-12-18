@@ -3211,7 +3211,8 @@
           "as_picked",
           "older_version",
           "no_longer_offered",
-          "needs_attention"
+          "needs_attention",
+          "catalog_unavailable"
         ],
         "title": "WorkspaceSetupStatus",
         "description": "How a term's setup relates to its preset, in order of precedence (last first)."
